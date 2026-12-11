@@ -9,6 +9,7 @@ import (
 )
 
 func TestNewTransfer_FundDoesNotExist(t *testing.T) {
+	t.Parallel()
 	s := InMemService()
 	_, err := s.CreateTransfer(t.Context(), augment.TransferParams{
 		From:      "Company DNE",
@@ -22,6 +23,7 @@ func TestNewTransfer_FundDoesNotExist(t *testing.T) {
 }
 
 func TestNewTransfer_NotEnoughShares(t *testing.T) {
+	t.Parallel()
 	s := InMemService()
 	fund, err := s.NewFund(t.Context(), augment.FundParams{
 		Name:        "Company A",
@@ -40,6 +42,7 @@ func TestNewTransfer_NotEnoughShares(t *testing.T) {
 }
 
 func TestNewTransfer_ErrValidation(t *testing.T) {
+	t.Parallel()
 	s := InMemService()
 	_, err := s.NewFund(t.Context(), augment.FundParams{
 		Name:        "Company A",
@@ -73,15 +76,15 @@ func TestNewTransfer_ErrValidation(t *testing.T) {
 		"0 shares": {
 			input: augment.TransferParams{
 				From: "alice",
-				To: "bob",
+				To:   "bob",
 			},
 			wantSlug:    "invalid-shares",
 			wantErrType: common.ErrorTypeIncorrectInput,
 		},
 		"negative shares": {
 			input: augment.TransferParams{
-				From: "alice",
-				To: "bob",
+				From:      "alice",
+				To:        "bob",
 				NumShares: -1,
 			},
 			wantSlug:    "invalid-shares",
@@ -89,8 +92,8 @@ func TestNewTransfer_ErrValidation(t *testing.T) {
 		},
 		"missing fundID": {
 			input: augment.TransferParams{
-				From: "alice",
-				To: "bob",
+				From:      "alice",
+				To:        "bob",
 				NumShares: 10,
 			},
 			wantSlug:    "transfer-missing-fund-id",
@@ -106,5 +109,4 @@ func TestNewTransfer_ErrValidation(t *testing.T) {
 			AssertExpectedError(t, err, test.wantErrType, test.wantSlug)
 		})
 	}
-
 }

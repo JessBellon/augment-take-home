@@ -51,6 +51,7 @@ func (tp TransferParams) Validate() error {
 			"must include fund id",
 			"transfer-missing-fund-id")
 	}
+
 	return nil
 }
 
@@ -58,11 +59,11 @@ func (s Service) CreateTransfer(ctx context.Context, p TransferParams) (Transfer
 	if err := p.Validate(); err != nil {
 		return Transfer{}, err
 	}
-	cap, err := s.GetCapTable(ctx, p.FundID)
+	capTable, err := s.GetCapTable(ctx, p.FundID)
 	if err != nil {
 		return Transfer{}, err
 	}
-	if (cap[p.From] - p.NumShares) < 0 {
+	if (capTable[p.From] - p.NumShares) < 0 {
 		return Transfer{},
 			common.NewSlugError("not enough shares for transfer", "too-few-shares")
 	}
@@ -76,10 +77,11 @@ func (s Service) CreateTransfer(ctx context.Context, p TransferParams) (Transfer
 		Timestamp: time.Now().UTC(),
 	}
 	s.TS.Save(t)
+
 	return t, nil
 }
 
-func (s Service) ListTransfers(ctx context.Context, fundID string) []Transfer {
+func (s Service) ListTransfers(_ context.Context, fundID string) []Transfer {
 	return s.TS.GetTransfersForFund(fundID)
 }
 
@@ -99,7 +101,8 @@ func NewTransferStore() *TransferStore {
 func (s *TransferStore) NextID() string {
 	s.lock.Lock()
 	defer s.lock.Unlock()
-	s.counter += 1
+	s.counter++
+
 	return fmt.Sprintf("transfer_%d", s.counter)
 }
 
@@ -109,11 +112,11 @@ func (s *TransferStore) Save(t Transfer) {
 
 	existing := s.transfers[t.FundID]
 	s.transfers[t.FundID] = append(existing, t)
-
 }
 
 func (s *TransferStore) GetTransfersForFund(fundID string) []Transfer {
 	s.lock.Lock()
 	defer s.lock.Unlock()
+
 	return s.transfers[fundID]
 }

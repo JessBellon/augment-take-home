@@ -10,6 +10,7 @@ import (
 )
 
 func TestNewFund(t *testing.T) {
+	t.Parallel()
 	s := InMemService()
 	got, err := s.NewFund(t.Context(),
 		augment.FundParams{
@@ -25,7 +26,9 @@ func TestNewFund(t *testing.T) {
 	}
 	assert.Equal(t, want, got)
 }
+
 func TestNewFund_ErrMissingName(t *testing.T) {
+	t.Parallel()
 	s := InMemService()
 	_, err := s.NewFund(t.Context(), augment.FundParams{
 		Name:        "",
@@ -39,11 +42,11 @@ func TestNewFund_ErrMissingName(t *testing.T) {
 }
 
 func TestNewFund_ErrMissingTotalShares(t *testing.T) {
+	t.Parallel()
 	s := InMemService()
 	_, err := s.NewFund(t.Context(), augment.FundParams{
 		Name:        "Company A",
 		TotalShares: 0,
-
 	})
 
 	var slugErr common.SlugErrorer

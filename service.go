@@ -38,5 +38,6 @@ func (s Service) GetCapTable(ctx context.Context, fundID string) (map[string]int
 		ct[tx.From] -= diff
 		ct[tx.To] += diff
 	}
+
 	return ct, nil
 }

@@ -24,17 +24,17 @@ func (fp FundParams) Validate() error {
 		return common.NewIncorrectInputError(
 			"must provide fund name",
 			"fund-missing-name")
-
 	}
 	if fp.TotalShares < 1 {
 		return common.NewIncorrectInputError(
 			"must have at least one share",
 			"fund-invalid-total-shares")
 	}
+
 	return nil
 }
 
-func (s Service) NewFund(ctx context.Context, p FundParams) (Fund, error) {
+func (s Service) NewFund(_ context.Context, p FundParams) (Fund, error) {
 	if err := p.Validate(); err != nil {
 		return Fund{}, err
 	}
@@ -60,19 +60,24 @@ func NewFundStore() *FundStore {
 		lock:  &sync.RWMutex{},
 	}
 }
+
 func (s *FundStore) NextID() string {
 	s.lock.Lock()
 	defer s.lock.Unlock()
-	s.counter += 1
+	s.counter++
+
 	return fmt.Sprintf("fund_%d", s.counter)
 }
+
 func (s *FundStore) Save(f Fund) {
 	s.lock.Lock()
 	defer s.lock.Unlock()
 	s.funds[f.ID] = f
 }
+
 func (s *FundStore) Get(id string) Fund {
 	s.lock.RLock()
 	defer s.lock.RUnlock()
+
 	return s.funds[id]
 }

@@ -25,15 +25,17 @@ func AssertExpectedError(t *testing.T, err error, typ common.ErrorType, slug str
 }
 
 func TestGetCapTable_FundDoesNotExist(t *testing.T) {
+	t.Parallel()
 	s := InMemService()
-	cap, err := s.GetCapTable(t.Context(), "dne")
+	capTable, err := s.GetCapTable(t.Context(), "dne")
 	AssertExpectedError(t, err,
 		common.ErrorTypeIncorrectInput,
 		"cap-table-missing-fund")
-	assert.Nil(t, cap)
+	assert.Nil(t, capTable)
 }
 
 func TestGetCapTable_NoTransactions(t *testing.T) {
+	t.Parallel()
 	s := InMemService()
 	fund, err := s.NewFund(t.Context(), augment.FundParams{
 		Name:        "Company A",
@@ -41,14 +43,15 @@ func TestGetCapTable_NoTransactions(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	cap, err := s.GetCapTable(t.Context(), fund.ID)
+	capTable, err := s.GetCapTable(t.Context(), fund.ID)
 	require.NoError(t, err)
 
 	exp := map[string]int{"Company A": 10}
-	assert.Equal(t, exp, cap)
+	assert.Equal(t, exp, capTable)
 }
 
 func TestGetCapTable_MultipleTransactions(t *testing.T) {
+	t.Parallel()
 	s := InMemService()
 	fund, err := s.NewFund(t.Context(), augment.FundParams{
 		Name:        "Company A",
@@ -58,10 +61,10 @@ func TestGetCapTable_MultipleTransactions(t *testing.T) {
 	// initial cap table
 	func() {
 		t.Helper()
-		cap, err := s.GetCapTable(t.Context(), fund.ID)
+		capTable, err := s.GetCapTable(t.Context(), fund.ID)
 		require.NoError(t, err)
 		exp := map[string]int{"Company A": 10}
-		assert.Equal(t, exp, cap)
+		assert.Equal(t, exp, capTable)
 	}()
 
 	// transfer 1
@@ -74,10 +77,10 @@ func TestGetCapTable_MultipleTransactions(t *testing.T) {
 	require.NoError(t, err)
 	func() {
 		t.Helper()
-		cap, err := s.GetCapTable(t.Context(), fund.ID)
+		capTable, err := s.GetCapTable(t.Context(), fund.ID)
 		require.NoError(t, err)
 		exp := map[string]int{"Company A": 5, "alice": 5}
-		assert.Equal(t, exp, cap)
+		assert.Equal(t, exp, capTable)
 	}()
 
 	// transfer 2
@@ -90,10 +93,10 @@ func TestGetCapTable_MultipleTransactions(t *testing.T) {
 	require.NoError(t, err)
 	func() {
 		t.Helper()
-		cap, err := s.GetCapTable(t.Context(), fund.ID)
+		capTable, err := s.GetCapTable(t.Context(), fund.ID)
 		require.NoError(t, err)
 		exp := map[string]int{"Company A": 5, "alice": 4, "bob": 1}
-		assert.Equal(t, exp, cap)
+		assert.Equal(t, exp, capTable)
 	}()
 	// transfer 3
 	t3, err := s.CreateTransfer(t.Context(), augment.TransferParams{
@@ -106,10 +109,10 @@ func TestGetCapTable_MultipleTransactions(t *testing.T) {
 
 	func() {
 		t.Helper()
-		cap, err := s.GetCapTable(t.Context(), fund.ID)
+		capTable, err := s.GetCapTable(t.Context(), fund.ID)
 		require.NoError(t, err)
 		exp := map[string]int{"Company A": 4, "alice": 4, "bob": 2}
-		assert.Equal(t, exp, cap)
+		assert.Equal(t, exp, capTable)
 	}()
 
 	txs := s.ListTransfers(t.Context(), fund.ID)
