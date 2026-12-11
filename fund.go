@@ -2,9 +2,10 @@ package augment
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"sync"
+
+	"github.com/JessBellon/augment-funds/common"
 )
 
 type Fund struct {
@@ -20,17 +21,22 @@ type FundParams struct {
 
 func (fp FundParams) Validate() error {
 	if fp.Name == "" {
-		return errors.New("must provide fund name")
+		return common.NewIncorrectInputError(
+			"must provide fund name",
+			"fund-missing-name")
+
 	}
 	if fp.TotalShares < 1 {
-		return errors.New("must have at least 1 share")
+		return common.NewIncorrectInputError(
+			"must have at least one share",
+			"fund-invalid-total-shares")
 	}
 	return nil
 }
 
 func (s Service) NewFund(ctx context.Context, p FundParams) (Fund, error) {
 	if err := p.Validate(); err != nil {
-		return Fund{}, fmt.Errorf("%w: %s", ErrInvalidArgument, err)
+		return Fund{}, err
 	}
 	f := Fund{
 		ID:          s.FS.NextID(),

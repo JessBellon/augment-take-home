@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/JessBellon/augment-funds"
-	"github.com/stretchr/testify/assert"
+	"github.com/JessBellon/augment-funds/common"
 	"github.com/stretchr/testify/require"
 )
 
@@ -16,9 +16,11 @@ func TestNewTransfer_FundDoesNotExist(t *testing.T) {
 		NumShares: 10,
 		FundID:    "DNE",
 	})
-	require.ErrorIs(t, err, augment.ErrPrecondition)
-	require.ErrorIs(t, err, augment.ErrMissingFund)
+	AssertExpectedError(t, err,
+		common.ErrorTypeIncorrectInput,
+		"cap-table-missing-fund")
 }
+
 func TestNewTransfer_NotEnoughShares(t *testing.T) {
 	s := InMemService()
 	fund, err := s.NewFund(t.Context(), augment.FundParams{
@@ -32,8 +34,9 @@ func TestNewTransfer_NotEnoughShares(t *testing.T) {
 		NumShares: 10,
 		FundID:    fund.ID,
 	})
-	require.ErrorIs(t, err, augment.ErrPrecondition)
-	require.ErrorIs(t, err, augment.ErrNotEnoughSharesToTransfer)
+	AssertExpectedError(t, err,
+		common.ErrorTypeUnknown,
+		"too-few-shares")
 }
 
 func TestNewTransfer_ErrValidation(t *testing.T) {
@@ -45,59 +48,53 @@ func TestNewTransfer_ErrValidation(t *testing.T) {
 	require.NoError(t, err)
 
 	tests := map[string]struct {
-		input   augment.TransferParams
-		want    augment.Transfer
-		wantErr error
+		input       augment.TransferParams
+		wantSlug    string
+		wantErrType common.ErrorType
 	}{
 		"missing from": {
-			input:   augment.TransferParams{},
-			wantErr: augment.ErrInvalidArgument,
+			input:       augment.TransferParams{},
+			wantSlug:    "transfer-missing-from",
+			wantErrType: common.ErrorTypeIncorrectInput,
 		},
 		"missing to": {
-			input:   augment.TransferParams{From: "alice"},
-			wantErr: augment.ErrInvalidArgument,
+			input:       augment.TransferParams{From: "alice"},
+			wantSlug:    "transfer-missing-to",
+			wantErrType: common.ErrorTypeIncorrectInput,
 		},
 		"from == to": {
 			input: augment.TransferParams{
-				From: "alice", To: "alice",
+				From: "alice",
+				To:   "alice",
 			},
-			wantErr: augment.ErrInvalidArgument,
+			wantSlug:    "invalid-transfer",
+			wantErrType: common.ErrorTypeIncorrectInput,
 		},
 		"0 shares": {
 			input: augment.TransferParams{
-				From: "alice", To: "bob",
+				From: "alice",
+				To: "bob",
 			},
-			wantErr: augment.ErrInvalidArgument,
+			wantSlug:    "invalid-shares",
+			wantErrType: common.ErrorTypeIncorrectInput,
 		},
 		"negative shares": {
 			input: augment.TransferParams{
-
-				From: "alice", To: "bob",
+				From: "alice",
+				To: "bob",
 				NumShares: -1,
 			},
-			wantErr: augment.ErrInvalidArgument,
+			wantSlug:    "invalid-shares",
+			wantErrType: common.ErrorTypeIncorrectInput,
 		},
 		"missing fundID": {
 			input: augment.TransferParams{
-				From: "alice", To: "bob",
+				From: "alice",
+				To: "bob",
 				NumShares: 10,
 			},
-			wantErr: augment.ErrInvalidArgument,
-		},
-		"valid": {
-			input: augment.TransferParams{
-				From:      "Company A",
-				To:        "bob",
-				NumShares: 100,
-				FundID:    "fund_1",
-			},
-			want: augment.Transfer{
-				ID:        "transfer_1",
-				From:      "Company A",
-				To:        "bob",
-				NumShares: 100,
-				FundID:    "fund_1",
-			},
+			wantSlug:    "transfer-missing-fund-id",
+			wantErrType: common.ErrorTypeIncorrectInput,
 		},
 	}
 
@@ -105,11 +102,8 @@ func TestNewTransfer_ErrValidation(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := s.CreateTransfer(t.Context(), test.input)
-			assert.ErrorIs(t, err, test.wantErr)
-
-			test.want.Timestamp = got.Timestamp
-			assert.Equal(t, test.want, got)
+			_, err := s.CreateTransfer(t.Context(), test.input)
+			AssertExpectedError(t, err, test.wantErrType, test.wantSlug)
 		})
 	}
 

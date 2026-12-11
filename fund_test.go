@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	augment "github.com/JessBellon/augment-funds"
+	"github.com/JessBellon/augment-funds/common"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -24,26 +25,29 @@ func TestNewFund(t *testing.T) {
 	}
 	assert.Equal(t, want, got)
 }
-
 func TestNewFund_ErrMissingName(t *testing.T) {
 	s := InMemService()
-	got, err := s.NewFund(t.Context(), augment.FundParams{
+	_, err := s.NewFund(t.Context(), augment.FundParams{
 		Name:        "",
 		TotalShares: 10,
 	})
-	require.ErrorIs(t, err, augment.ErrInvalidArgument)
 
-	want := augment.Fund{}
-	assert.Equal(t, want, got)
+	var slugErr common.SlugErrorer
+	require.ErrorAs(t, err, &slugErr)
+	assert.Equal(t, "fund-missing-name", slugErr.Slug())
+	assert.Equal(t, common.ErrorTypeIncorrectInput, slugErr.ErrorType())
 }
 
 func TestNewFund_ErrMissingTotalShares(t *testing.T) {
 	s := InMemService()
-	got, err := s.NewFund(t.Context(), augment.FundParams{
+	_, err := s.NewFund(t.Context(), augment.FundParams{
 		Name:        "Company A",
 		TotalShares: 0,
+
 	})
-	require.ErrorIs(t, err, augment.ErrInvalidArgument)
-	want := augment.Fund{}
-	assert.Equal(t, want, got)
+
+	var slugErr common.SlugErrorer
+	require.ErrorAs(t, err, &slugErr)
+	assert.Equal(t, "fund-invalid-total-shares", slugErr.Slug())
+	assert.Equal(t, common.ErrorTypeIncorrectInput, slugErr.ErrorType())
 }

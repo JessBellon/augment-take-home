@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+
+	"github.com/JessBellon/augment-funds/common"
 )
 
 type Service struct {
@@ -24,7 +26,9 @@ var ErrMissingFund = errors.New("no fund with given ID")
 func (s Service) GetCapTable(ctx context.Context, fundID string) (map[string]int, error) {
 	fund := s.FS.Get(fundID)
 	if fund == (Fund{}) {
-		return nil, fmt.Errorf("%w: %w", ErrPrecondition, ErrMissingFund)
+		return nil, common.NewIncorrectInputError(
+			fmt.Sprintf("fund with id '%s' does not exist", fundID),
+			"cap-table-missing-fund")
 	}
 	ct := make(map[string]int)
 	txs := s.ListTransfers(ctx, fund.ID)

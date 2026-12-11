@@ -2,10 +2,11 @@ package augment
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"sync"
 	"time"
+
+	"github.com/JessBellon/augment-funds/common"
 )
 
 type Transfer struct {
@@ -25,31 +26,45 @@ type TransferParams struct {
 }
 
 func (tp TransferParams) Validate() error {
-	if tp.From == "" || tp.To == "" {
-		return errors.New("must provide both from and to")
+	if tp.From == "" {
+		return common.NewIncorrectInputError(
+			fmt.Sprintf("invalid input (from) '%s'", tp.From),
+			"transfer-missing-from")
+	}
+	if tp.To == "" {
+		return common.NewIncorrectInputError(
+			fmt.Sprintf("invalid input (to) '%s'", tp.To),
+			"transfer-missing-to")
 	}
 	if tp.From == tp.To {
-		return errors.New("cannot transfer from and to the same person")
+		return common.NewIncorrectInputError(
+			fmt.Sprintf("from and to cannot be the same '%s'", tp.To),
+			"invalid-transfer")
 	}
 	if tp.NumShares < 1 {
-		return errors.New("must have at least 1 share")
+		return common.NewIncorrectInputError(
+			fmt.Sprintf("invalid input (num shares) '%d'", tp.NumShares),
+			"invalid-shares")
 	}
 	if tp.FundID == "" {
-		return errors.New("must include fund id")
+		return common.NewIncorrectInputError(
+			"must include fund id",
+			"transfer-missing-fund-id")
 	}
 	return nil
 }
-var ErrNotEnoughSharesToTransfer = errors.New("not enough shares for transfer")
+
 func (s Service) CreateTransfer(ctx context.Context, p TransferParams) (Transfer, error) {
 	if err := p.Validate(); err != nil {
-		return Transfer{}, fmt.Errorf("%w: %s", ErrInvalidArgument, err)
+		return Transfer{}, err
 	}
 	cap, err := s.GetCapTable(ctx, p.FundID)
 	if err != nil {
 		return Transfer{}, err
 	}
 	if (cap[p.From] - p.NumShares) < 0 {
-		return Transfer{}, fmt.Errorf("%w: %w", ErrPrecondition, ErrNotEnoughSharesToTransfer)
+		return Transfer{},
+			common.NewSlugError("not enough shares for transfer", "too-few-shares")
 	}
 
 	t := Transfer{
@@ -95,19 +110,6 @@ func (s *TransferStore) Save(t Transfer) {
 	existing := s.transfers[t.FundID]
 	s.transfers[t.FundID] = append(existing, t)
 
-}
-func (s *TransferStore) Get(id string) Transfer {
-	s.lock.Lock()
-	defer s.lock.Unlock()
-
-	for _, transfers := range s.transfers {
-		for _, transfer := range transfers {
-			if transfer.ID == id {
-				return transfer
-			}
-		}
-	}
-	return Transfer{}
 }
 
 func (s *TransferStore) GetTransfersForFund(fundID string) []Transfer {
