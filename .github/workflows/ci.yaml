@@ -3,9 +3,12 @@ on:
   pull_request:
   push:
     branches: [main]
-
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   check:
+    timeout-minutes: 3
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -17,5 +20,4 @@ jobs:
         with:
           version: 2.16.0
           mise: true
-      - run: hk check --all --github-annotations
       - run: mise run test

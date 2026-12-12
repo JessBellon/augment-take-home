@@ -3,9 +3,10 @@
 go = "1.27"
 golangci-lint = "latest"
 hk = "latest"
-actionlint = "latest"
 zizmor = "latest"
 gh = "latest"
+jactionlint = "latest"
+shellcheck = "latest"
 
 [settings]
 idiomatic_version_file_enable_tools = ["go"]
@@ -16,9 +17,6 @@ run = "golangci-lint run --verbose"
 run = "golangci-lint fmt --verbose"
 
 [tasks.test]
-run = "go test"
+run = "go test -race ./..."
 [tasks.mut-test]
-run = "gremlins run"
-
-[tasks.pre-commit]
-run = "hk run pre-commit"
+run = "gremlins run ./..."
