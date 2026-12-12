@@ -3,6 +3,7 @@ package domain
 import (
 	"context"
 	"time"
+	"uuid"
 
 	"github.com/JessBellon/augment-funds/internal/common"
 )
@@ -10,18 +11,23 @@ import (
 // Transfer represents an immutable movement of shares from one owner to another
 // within a specific fund at a point in time.
 type Transfer struct {
-	ID        string
-	FundID    string
+	ID        TransferID
+	FundID    FundID
 	From      string
 	To        string
 	NumShares int
 	Timestamp time.Time
 }
+type TransferID = string
+
+func NewTransferID() TransferID {
+	return uuid.New().String()
+}
 
 // NewTransfer enforces business invariants so an invalid Transfer can never be constructed.
 func NewTransfer(
-	id string,
-	fundID string,
+	id TransferID,
+	fundID FundID,
 	from string,
 	to string,
 	numShares int,
@@ -82,14 +88,12 @@ func NewTransfer(
 
 // TransferRepository defines the persistence contract for fund share transfers.
 type TransferRepository interface {
-	NextID(ctx context.Context) (string, error)
-	ListByFundID(ctx context.Context, fundID string) ([]Transfer, error)
-
+	ListByFundID(ctx context.Context, id FundID) ([]Transfer, error)
 	// RecordTransfer atomically loads existing transfers for fundID, passes them
 	// to fn for balance validation and transfer creation, and persists the result.
 	RecordTransfer(
 		ctx context.Context,
-		fundID string,
+		fundID FundID,
 		fn func(existing []Transfer) (Transfer, error),
 	) (Transfer, error)
 }

@@ -2,19 +2,25 @@ package domain
 
 import (
 	"context"
+	"uuid"
 
 	"github.com/JessBellon/augment-funds/internal/common"
 )
 
 // Fund represents a company with a fixed number of total shares.
 type Fund struct {
-	ID          string
+	ID          FundID
 	Name        string
 	TotalShares int
 }
+type FundID string
+
+func NewFundID() FundID {
+	return FundID(uuid.New().String())
+}
 
 // NewFund enforces business invariants so an invalid Fund can never be constructed.
-func NewFund(id, name string, totalShares int) (Fund, error) {
+func NewFund(id FundID, name string, totalShares int) (Fund, error) {
 	if id == "" {
 		return Fund{}, common.NewIncorrectInputError(
 			"must provide fund id",
@@ -43,7 +49,6 @@ func NewFund(id, name string, totalShares int) (Fund, error) {
 
 // FundRepository defines the persistence contract implemented by internal/infrastructure.
 type FundRepository interface {
-	NextID(ctx context.Context) (string, error)
 	Save(ctx context.Context, f Fund) error
-	Get(ctx context.Context, id string) (Fund, error)
+	Get(ctx context.Context, id FundID) (Fund, error)
 }

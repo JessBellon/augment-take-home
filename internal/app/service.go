@@ -28,10 +28,7 @@ func (s *Service) CreateFund(
 	name string,
 	totalShares int,
 ) (domain.Fund, error) {
-	id, err := s.funds.NextID(ctx)
-	if err != nil {
-		return domain.Fund{}, err
-	}
+	id := domain.NewFundID()
 
 	fund, err := domain.NewFund(id, name, totalShares)
 	if err != nil {
@@ -48,7 +45,7 @@ func (s *Service) CreateFund(
 // TransferShares atomically validates share availability and records a new transfer.
 func (s *Service) TransferShares(
 	ctx context.Context,
-	fundID string,
+	fundID domain.FundID,
 	from string,
 	to string,
 	numShares int,
@@ -59,10 +56,7 @@ func (s *Service) TransferShares(
 	}
 
 	// Allocate ID before acquiring the repository lock inside RecordTransfer.
-	id, err := s.transfers.NextID(ctx)
-	if err != nil {
-		return domain.Transfer{}, err
-	}
+	id := domain.NewTransferID()
 
 	return s.transfers.RecordTransfer(
 		ctx,
@@ -86,7 +80,7 @@ func (s *Service) TransferShares(
 }
 
 // GetCapTable loads a fund and its transfer history to compute the current cap table.
-func (s *Service) GetCapTable(ctx context.Context, fundID string) (domain.CapTable, error) {
+func (s *Service) GetCapTable(ctx context.Context, fundID domain.FundID) (domain.CapTable, error) {
 	fund, err := s.funds.Get(ctx, fundID)
 	if err != nil {
 		return nil, err
