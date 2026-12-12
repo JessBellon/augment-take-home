@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package augment.funds.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/JessBellon/augment-funds/gen/go/augment/funds/v1;fundsv1";
+
+// CapTable contains the current ownership rows for a fund.
+message CapTable {
+  repeated CapTableRow rows = 1;
+}
+
+// CapTableRow represents a single owner's share balance.
+message CapTableRow {
+  string owner = 1;
+  int64 shares = 2;
+  google.protobuf.Timestamp last_timestamp = 3;
+}
