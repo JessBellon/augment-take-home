@@ -122,5 +122,3 @@ formatters:
         # Multi-line function calls with the opening parenthesis at the end of a line should place the closing parenthesis at the start of a line.
         # Default: false
         balance-calls: true
-
-
