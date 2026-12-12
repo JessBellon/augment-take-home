@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package augment.funds.v1;
+
+option go_package = "github.com/JessBellon/augment-funds/gen/go/augment/funds/v1;fundsv1";
+
+// Fund represents a company with a fixed number of total shares.
+message Fund {
+  string id = 1;
+  string name = 2;
+  int64 total_shares = 3;
+}
