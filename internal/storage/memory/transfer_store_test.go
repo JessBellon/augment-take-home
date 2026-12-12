@@ -178,6 +178,7 @@ func TestTransferStore_ConcurrentAtomicity(t *testing.T) {
 			id, err := store.NextID(t.Context())
 			if err != nil {
 				workerErrors <- fmt.Errorf("get next ID: %w", err)
+
 				return
 			}
 

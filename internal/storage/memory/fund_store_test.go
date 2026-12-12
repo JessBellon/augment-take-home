@@ -93,6 +93,7 @@ func TestFundStore_ConcurrentAccess(t *testing.T) {
 			id, err := store.NextID(t.Context())
 			if err != nil {
 				workerErrors <- fmt.Errorf("worker %d: get next ID: %w", idx, err)
+
 				return
 			}
 			ids[idx] = id
@@ -100,21 +101,24 @@ func TestFundStore_ConcurrentAccess(t *testing.T) {
 			fund, err := domain.NewFund(id, "Company", 100)
 			if err != nil {
 				workerErrors <- fmt.Errorf("worker %d: create fund: %w", idx, err)
+
 				return
 			}
 
 			if err := store.Save(t.Context(), fund); err != nil {
 				workerErrors <- fmt.Errorf("worker %d: save fund: %w", idx, err)
+
 				return
 			}
 
 			got, err := store.Get(t.Context(), id)
 			if err != nil {
 				workerErrors <- fmt.Errorf("worker %d: get fund: %w", idx, err)
+
 				return
 			}
 			if got != fund {
-				workerErrors <- fmt.Errorf("worker %d: got fund %+v, want %+v", idx, got, fund)
+				workerErrors <- fmt.Errorf("worker %d: got fund %+v, want %+v", idx, got, fund) //nolint: err113
 			}
 		}(i)
 	}
