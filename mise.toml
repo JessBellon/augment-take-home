@@ -16,7 +16,7 @@ run = "golangci-lint run --verbose"
 run = "golangci-lint fmt --verbose"
 
 [tasks.test]
-run = "go test -race"
+run = "go test -race ./..."
 [tasks.mut-test]
-run = "gremlins run"
+run = "gremlins run ./..."
 
