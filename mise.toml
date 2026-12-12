@@ -2,6 +2,10 @@
 "github:go-gremlins/gremlins" = "0.8.0"
 go = "1.27"
 golangci-lint = "latest"
+hk = "latest"
+actionlint = "latest"
+zizmor = "latest"
+gh = "latest"
 
 [settings]
 idiomatic_version_file_enable_tools = ["go"]
@@ -11,6 +15,10 @@ run = "golangci-lint run --verbose"
 [tasks.format]
 run = "golangci-lint fmt --verbose"
 
+[tasks.test]
+run = "go test"
 [tasks.mut-test]
 run = "gremlins run"
 
+[tasks.pre-commit]
+run = "hk run pre-commit"
