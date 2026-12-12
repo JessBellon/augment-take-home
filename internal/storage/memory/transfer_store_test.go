@@ -1,6 +1,7 @@
 package memory_test
 
 import (
+	"fmt"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -167,6 +168,7 @@ func TestTransferStore_ConcurrentAtomicity(t *testing.T) {
 		wg        sync.WaitGroup
 		succeeded atomic.Int32
 	)
+	workerErrors := make(chan error, workers)
 	wg.Add(workers)
 
 	for range workers {
@@ -174,7 +176,9 @@ func TestTransferStore_ConcurrentAtomicity(t *testing.T) {
 			defer wg.Done()
 
 			id, err := store.NextID(t.Context())
-			if !assert.NoError(t, err) {
+			if err != nil {
+				workerErrors <- fmt.Errorf("get next ID: %w", err)
+
 				return
 			}
 
@@ -210,6 +214,13 @@ func TestTransferStore_ConcurrentAtomicity(t *testing.T) {
 	}
 
 	wg.Wait()
+	close(workerErrors)
+	for err := range workerErrors {
+		t.Error(err)
+	}
+	if t.Failed() {
+		return
+	}
 
 	assert.Equal(t, int32(10), succeeded.Load())
 
