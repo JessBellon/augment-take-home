@@ -53,24 +53,45 @@ func TestTransferStore_RecordAndListByFundID(t *testing.T) {
 		tr2, err := domain.NewTransfer("transfer_2", "fund_1", "Alice", "Bob", 40, t2)
 		require.NoError(t, err)
 
-		otherFundTr, err := domain.NewTransfer("transfer_3", "fund_2", "Company B", "Charlie", 50, t1)
+		otherFundTr, err := domain.NewTransfer(
+			"transfer_3",
+			"fund_2",
+			"Company B",
+			"Charlie",
+			50,
+			t1,
+		)
 		require.NoError(t, err)
 
-		_, err = store.RecordTransfer(t.Context(), "fund_1", func(existing []domain.Transfer) (domain.Transfer, error) {
-			assert.Empty(t, existing)
-			return tr1, nil
-		})
+		_, err = store.RecordTransfer(
+			t.Context(),
+			"fund_1",
+			func(existing []domain.Transfer) (domain.Transfer, error) {
+				assert.Empty(t, existing)
+
+				return tr1, nil
+			},
+		)
 		require.NoError(t, err)
 
-		_, err = store.RecordTransfer(t.Context(), "fund_1", func(existing []domain.Transfer) (domain.Transfer, error) {
-			assert.Equal(t, []domain.Transfer{tr1}, existing)
-			return tr2, nil
-		})
+		_, err = store.RecordTransfer(
+			t.Context(),
+			"fund_1",
+			func(existing []domain.Transfer) (domain.Transfer, error) {
+				assert.Equal(t, []domain.Transfer{tr1}, existing)
+
+				return tr2, nil
+			},
+		)
 		require.NoError(t, err)
 
-		_, err = store.RecordTransfer(t.Context(), "fund_2", func(_ []domain.Transfer) (domain.Transfer, error) {
-			return otherFundTr, nil
-		})
+		_, err = store.RecordTransfer(
+			t.Context(),
+			"fund_2",
+			func(_ []domain.Transfer) (domain.Transfer, error) {
+				return otherFundTr, nil
+			},
+		)
 		require.NoError(t, err)
 
 		gotFund1, err := store.ListByFundID(t.Context(), "fund_1")
@@ -86,11 +107,18 @@ func TestTransferStore_RecordAndListByFundID(t *testing.T) {
 		t.Parallel()
 
 		store := memory.NewTransferStore()
-		wantErr := common.NewIncorrectInputError("insufficient shares", "transfer-insufficient-shares")
+		wantErr := common.NewIncorrectInputError(
+			"insufficient shares",
+			"transfer-insufficient-shares",
+		)
 
-		got, err := store.RecordTransfer(t.Context(), "fund_1", func(_ []domain.Transfer) (domain.Transfer, error) {
-			return domain.Transfer{}, wantErr
-		})
+		got, err := store.RecordTransfer(
+			t.Context(),
+			"fund_1",
+			func(_ []domain.Transfer) (domain.Transfer, error) {
+				return domain.Transfer{}, wantErr
+			},
+		)
 		require.ErrorIs(t, err, wantErr)
 		assert.Zero(t, got)
 
@@ -106,9 +134,13 @@ func TestTransferStore_RecordAndListByFundID(t *testing.T) {
 		tr1, err := domain.NewTransfer("transfer_1", "fund_1", "Company A", "Alice", 100, t1)
 		require.NoError(t, err)
 
-		_, err = store.RecordTransfer(t.Context(), "fund_1", func(_ []domain.Transfer) (domain.Transfer, error) {
-			return tr1, nil
-		})
+		_, err = store.RecordTransfer(
+			t.Context(),
+			"fund_1",
+			func(_ []domain.Transfer) (domain.Transfer, error) {
+				return tr1, nil
+			},
+		)
 		require.NoError(t, err)
 
 		listed, err := store.ListByFundID(t.Context(), "fund_1")
@@ -146,19 +178,31 @@ func TestTransferStore_ConcurrentAtomicity(t *testing.T) {
 				return
 			}
 
-			_, err = store.RecordTransfer(t.Context(), fund.ID, func(existing []domain.Transfer) (domain.Transfer, error) {
-				ct, err := domain.NewCapTableFromTransfers(fund, existing)
-				if err != nil {
-					return domain.Transfer{}, err
-				}
-				if !ct.CanTransfer(fund.Name, transferAmount) {
-					return domain.Transfer{}, common.NewIncorrectInputError(
-						"insufficient shares",
-						"transfer-insufficient-shares",
+			_, err = store.RecordTransfer(
+				t.Context(),
+				fund.ID,
+				func(existing []domain.Transfer) (domain.Transfer, error) {
+					ct, err := domain.NewCapTableFromTransfers(fund, existing)
+					if err != nil {
+						return domain.Transfer{}, err
+					}
+					if !ct.CanTransfer(fund.Name, transferAmount) {
+						return domain.Transfer{}, common.NewIncorrectInputError(
+							"insufficient shares",
+							"transfer-insufficient-shares",
+						)
+					}
+
+					return domain.NewTransfer(
+						id,
+						fund.ID,
+						fund.Name,
+						"Alice",
+						transferAmount,
+						time.Now().UTC(),
 					)
-				}
-				return domain.NewTransfer(id, fund.ID, fund.Name, "Alice", transferAmount, time.Now().UTC())
-			})
+				},
+			)
 			if err == nil {
 				succeeded.Add(1)
 			}

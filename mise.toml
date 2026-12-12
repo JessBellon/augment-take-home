@@ -6,6 +6,7 @@ hk = "latest"
 zizmor = "latest"
 gh = "latest"
 jactionlint = "latest"
+shellcheck = "latest"
 
 [settings]
 idiomatic_version_file_enable_tools = ["go"]

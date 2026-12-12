@@ -23,7 +23,11 @@ func NewService(funds domain.FundRepository, transfers domain.TransferRepository
 }
 
 // CreateFund generates a new fund ID, validates domain invariants, and persists the fund.
-func (s *Service) CreateFund(ctx context.Context, name string, totalShares int) (domain.Fund, error) {
+func (s *Service) CreateFund(
+	ctx context.Context,
+	name string,
+	totalShares int,
+) (domain.Fund, error) {
 	id, err := s.funds.NextID(ctx)
 	if err != nil {
 		return domain.Fund{}, err
@@ -60,21 +64,25 @@ func (s *Service) TransferShares(
 		return domain.Transfer{}, err
 	}
 
-	return s.transfers.RecordTransfer(ctx, fundID, func(existing []domain.Transfer) (domain.Transfer, error) {
-		capTable, err := domain.NewCapTableFromTransfers(fund, existing)
-		if err != nil {
-			return domain.Transfer{}, err
-		}
+	return s.transfers.RecordTransfer(
+		ctx,
+		fundID,
+		func(existing []domain.Transfer) (domain.Transfer, error) {
+			capTable, err := domain.NewCapTableFromTransfers(fund, existing)
+			if err != nil {
+				return domain.Transfer{}, err
+			}
 
-		if !capTable.CanTransfer(from, numShares) {
-			return domain.Transfer{}, common.NewIncorrectInputError(
-				"insufficient shares for transfer",
-				"transfer-insufficient-shares",
-			)
-		}
+			if !capTable.CanTransfer(from, numShares) {
+				return domain.Transfer{}, common.NewIncorrectInputError(
+					"insufficient shares for transfer",
+					"transfer-insufficient-shares",
+				)
+			}
 
-		return domain.NewTransfer(id, fundID, from, to, numShares, time.Now().UTC())
-	})
+			return domain.NewTransfer(id, fundID, from, to, numShares, time.Now().UTC())
+		},
+	)
 }
 
 // GetCapTable loads a fund and its transfer history to compute the current cap table.

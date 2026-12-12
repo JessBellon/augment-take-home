@@ -32,6 +32,7 @@ func (s *TransferStore) NextID(_ context.Context) (string, error) {
 	defer s.mu.Unlock()
 
 	s.counter++
+
 	return fmt.Sprintf("transfer_%d", s.counter), nil
 }
 
@@ -61,5 +62,6 @@ func (s *TransferStore) RecordTransfer(
 	}
 
 	s.transfers[fundID] = append(s.transfers[fundID], transfer)
+
 	return transfer, nil
 }
