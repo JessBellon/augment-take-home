@@ -1,6 +1,7 @@
 package memory_test
 
 import (
+	"fmt"
 	"sync"
 	"testing"
 
@@ -84,33 +85,48 @@ func TestFundStore_ConcurrentAccess(t *testing.T) {
 	wg.Add(workers)
 
 	ids := make([]string, workers)
+	workerErrors := make(chan error, workers)
 	for i := range workers {
 		go func(idx int) {
 			defer wg.Done()
 
 			id, err := store.NextID(t.Context())
-			if !assert.NoError(t, err) {
+			if err != nil {
+				workerErrors <- fmt.Errorf("worker %d: get next ID: %w", idx, err)
 				return
 			}
 			ids[idx] = id
 
 			fund, err := domain.NewFund(id, "Company", 100)
-			if !assert.NoError(t, err) {
+			if err != nil {
+				workerErrors <- fmt.Errorf("worker %d: create fund: %w", idx, err)
 				return
 			}
 
-			if !assert.NoError(t, store.Save(t.Context(), fund)) {
+			if err := store.Save(t.Context(), fund); err != nil {
+				workerErrors <- fmt.Errorf("worker %d: save fund: %w", idx, err)
 				return
 			}
 
 			got, err := store.Get(t.Context(), id)
-			if assert.NoError(t, err) {
-				assert.Equal(t, fund, got)
+			if err != nil {
+				workerErrors <- fmt.Errorf("worker %d: get fund: %w", idx, err)
+				return
+			}
+			if got != fund {
+				workerErrors <- fmt.Errorf("worker %d: got fund %+v, want %+v", idx, got, fund)
 			}
 		}(i)
 	}
 
 	wg.Wait()
+	close(workerErrors)
+	for err := range workerErrors {
+		t.Error(err)
+	}
+	if t.Failed() {
+		return
+	}
 
 	// Verify all generated IDs were unique under concurrent calls.
 	unique := make(map[string]struct{}, workers)
