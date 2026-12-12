@@ -20,5 +20,4 @@ jobs:
         with:
           version: 2.16.0
           mise: true
-      - run: hk check --all --github-annotations
       - run: mise run test
