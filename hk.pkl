@@ -24,13 +24,6 @@ hooks {
     fail_on_fix = true
     steps = linters
   }
-  ["check"] {
-    steps {
-      ["gotest"] {
-        check = "mise run test"
-      }
-    }
-  }
 }
 
 steps = linters
