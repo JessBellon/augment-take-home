@@ -14,26 +14,15 @@ var _ domain.FundRepository = (*FundStore)(nil)
 
 // FundStore is a thread-safe in-memory implementation of domain.FundRepository.
 type FundStore struct {
-	mu      sync.RWMutex
-	funds   map[string]domain.Fund
-	counter int
+	mu    sync.RWMutex
+	funds map[domain.FundID]domain.Fund
 }
 
 // NewFundStore initializes an empty in-memory FundStore.
 func NewFundStore() *FundStore {
 	return &FundStore{
-		funds: make(map[string]domain.Fund),
+		funds: make(map[domain.FundID]domain.Fund),
 	}
-}
-
-// NextID returns the next sequential fund identifier.
-func (s *FundStore) NextID(_ context.Context) (string, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	s.counter++
-
-	return fmt.Sprintf("fund_%d", s.counter), nil
 }
 
 // Save stores or overwrites a Fund by its ID.
@@ -47,7 +36,7 @@ func (s *FundStore) Save(_ context.Context, f domain.Fund) error {
 }
 
 // Get retrieves a Fund by ID or returns a SlugError when not found.
-func (s *FundStore) Get(_ context.Context, id string) (domain.Fund, error) {
+func (s *FundStore) Get(_ context.Context, id domain.FundID) (domain.Fund, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 

@@ -1,7 +1,6 @@
 package memory_test
 
 import (
-	"fmt"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -13,20 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-func TestTransferStore_NextID(t *testing.T) {
-	t.Parallel()
-
-	store := memory.NewTransferStore()
-
-	id1, err := store.NextID(t.Context())
-	require.NoError(t, err)
-	assert.Equal(t, "transfer_1", id1)
-
-	id2, err := store.NextID(t.Context())
-	require.NoError(t, err)
-	assert.Equal(t, "transfer_2", id2)
-}
 
 func TestTransferStore_RecordAndListByFundID(t *testing.T) {
 	t.Parallel()
@@ -175,14 +160,8 @@ func TestTransferStore_ConcurrentAtomicity(t *testing.T) {
 		go func() {
 			defer wg.Done()
 
-			id, err := store.NextID(t.Context())
-			if err != nil {
-				workerErrors <- fmt.Errorf("get next ID: %w", err)
-
-				return
-			}
-
-			_, err = store.RecordTransfer(
+			id := domain.NewTransferID()
+			_, err := store.RecordTransfer(
 				t.Context(),
 				fund.ID,
 				func(existing []domain.Transfer) (domain.Transfer, error) {

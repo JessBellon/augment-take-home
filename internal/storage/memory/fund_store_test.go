@@ -12,20 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestFundStore_NextID(t *testing.T) {
-	t.Parallel()
-
-	store := memory.NewFundStore()
-
-	id1, err := store.NextID(t.Context())
-	require.NoError(t, err)
-	assert.Equal(t, "fund_1", id1)
-
-	id2, err := store.NextID(t.Context())
-	require.NoError(t, err)
-	assert.Equal(t, "fund_2", id2)
-}
-
 func TestFundStore_SaveAndGet(t *testing.T) {
 	t.Parallel()
 
@@ -84,18 +70,12 @@ func TestFundStore_ConcurrentAccess(t *testing.T) {
 	var wg sync.WaitGroup
 	wg.Add(workers)
 
-	ids := make([]string, workers)
+	ids := make([]domain.FundID, workers)
 	workerErrors := make(chan error, workers)
 	for i := range workers {
 		go func(idx int) {
 			defer wg.Done()
-
-			id, err := store.NextID(t.Context())
-			if err != nil {
-				workerErrors <- fmt.Errorf("worker %d: get next ID: %w", idx, err)
-
-				return
-			}
+			id := domain.NewFundID()
 			ids[idx] = id
 
 			fund, err := domain.NewFund(id, "Company", 100)
@@ -133,7 +113,7 @@ func TestFundStore_ConcurrentAccess(t *testing.T) {
 	}
 
 	// Verify all generated IDs were unique under concurrent calls.
-	unique := make(map[string]struct{}, workers)
+	unique := make(map[domain.FundID]struct{}, workers)
 	for _, id := range ids {
 		unique[id] = struct{}{}
 	}

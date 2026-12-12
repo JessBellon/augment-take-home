@@ -17,13 +17,13 @@ func TestNewTransfer(t *testing.T) {
 
 	t.Run("valid transfer", func(t *testing.T) {
 		t.Parallel()
-
-		got, err := domain.NewTransfer("transfer_1", "fund_1", "Company A", "Alice", 50, now)
+		fid := domain.FundID("fund_1")
+		got, err := domain.NewTransfer("transfer_1", fid, "Company A", "Alice", 50, now)
 		require.NoError(t, err)
 
 		want := domain.Transfer{
 			ID:        "transfer_1",
-			FundID:    "fund_1",
+			FundID:    fid,
 			From:      "Company A",
 			To:        "Alice",
 			NumShares: 50,
@@ -35,7 +35,14 @@ func TestNewTransfer(t *testing.T) {
 	t.Run("boundary: minimum 1 share", func(t *testing.T) {
 		t.Parallel()
 
-		got, err := domain.NewTransfer("transfer_1", "fund_1", "Company A", "Alice", 1, now)
+		got, err := domain.NewTransfer(
+			"transfer_1",
+			domain.FundID("fund_1"),
+			"Company A",
+			"Alice",
+			1,
+			now,
+		)
 		require.NoError(t, err)
 		assert.Equal(t, 1, got.NumShares)
 	})
@@ -43,7 +50,7 @@ func TestNewTransfer(t *testing.T) {
 	invalidCases := []struct {
 		name      string
 		id        string
-		fundID    string
+		fundID    domain.FundID
 		from      string
 		to        string
 		numShares int
@@ -53,7 +60,7 @@ func TestNewTransfer(t *testing.T) {
 		{
 			name:      "missing id",
 			id:        "",
-			fundID:    "fund_1",
+			fundID:    domain.FundID("fund_1"),
 			from:      "Company A",
 			to:        "Alice",
 			numShares: 10,
@@ -63,7 +70,7 @@ func TestNewTransfer(t *testing.T) {
 		{
 			name:      "missing fund id",
 			id:        "transfer_1",
-			fundID:    "",
+			fundID:    domain.FundID(""),
 			from:      "Company A",
 			to:        "Alice",
 			numShares: 10,
@@ -73,7 +80,7 @@ func TestNewTransfer(t *testing.T) {
 		{
 			name:      "missing sender",
 			id:        "transfer_1",
-			fundID:    "fund_1",
+			fundID:    domain.FundID("fund_1"),
 			from:      "",
 			to:        "Alice",
 			numShares: 10,
@@ -83,7 +90,7 @@ func TestNewTransfer(t *testing.T) {
 		{
 			name:      "missing recipient",
 			id:        "transfer_1",
-			fundID:    "fund_1",
+			fundID:    domain.FundID("fund_1"),
 			from:      "Company A",
 			to:        "",
 			numShares: 10,
@@ -93,7 +100,7 @@ func TestNewTransfer(t *testing.T) {
 		{
 			name:      "same sender and recipient",
 			id:        "transfer_1",
-			fundID:    "fund_1",
+			fundID:    domain.FundID("fund_1"),
 			from:      "Alice",
 			to:        "Alice",
 			numShares: 10,
@@ -103,7 +110,7 @@ func TestNewTransfer(t *testing.T) {
 		{
 			name:      "zero shares",
 			id:        "transfer_1",
-			fundID:    "fund_1",
+			fundID:    domain.FundID("fund_1"),
 			from:      "Company A",
 			to:        "Alice",
 			numShares: 0,
@@ -113,7 +120,7 @@ func TestNewTransfer(t *testing.T) {
 		{
 			name:      "negative shares",
 			id:        "transfer_1",
-			fundID:    "fund_1",
+			fundID:    domain.FundID("fund_1"),
 			from:      "Company A",
 			to:        "Alice",
 			numShares: -1,
@@ -123,7 +130,7 @@ func TestNewTransfer(t *testing.T) {
 		{
 			name:      "zero timestamp",
 			id:        "transfer_1",
-			fundID:    "fund_1",
+			fundID:    domain.FundID("fund_1"),
 			from:      "Company A",
 			to:        "Alice",
 			numShares: 10,

@@ -15,11 +15,12 @@ func TestNewFund(t *testing.T) {
 	t.Run("valid fund", func(t *testing.T) {
 		t.Parallel()
 
-		got, err := domain.NewFund("fund_1", "Company A", 100)
+		id := domain.NewFundID()
+		got, err := domain.NewFund(id, "Company A", 100)
 		require.NoError(t, err)
 
 		want := domain.Fund{
-			ID:          "fund_1",
+			ID:          id,
 			Name:        "Company A",
 			TotalShares: 100,
 		}
@@ -29,42 +30,42 @@ func TestNewFund(t *testing.T) {
 	t.Run("boundary: minimum 1 share", func(t *testing.T) {
 		t.Parallel()
 
-		got, err := domain.NewFund("fund_1", "Company A", 1)
+		got, err := domain.NewFund(domain.NewFundID(), "Company A", 1)
 		require.NoError(t, err)
 		assert.Equal(t, 1, got.TotalShares)
 	})
 
 	invalidCases := []struct {
 		name        string
-		id          string
+		id          domain.FundID
 		fundName    string
 		totalShares int
 		wantSlug    string
 	}{
 		{
 			name:        "missing id",
-			id:          "",
+			id:          domain.FundID(""),
 			fundName:    "Company A",
 			totalShares: 10,
 			wantSlug:    "fund-missing-id",
 		},
 		{
 			name:        "missing name",
-			id:          "fund_1",
+			id:          domain.FundID("fund_1"),
 			fundName:    "",
 			totalShares: 10,
 			wantSlug:    "fund-missing-name",
 		},
 		{
 			name:        "zero shares",
-			id:          "fund_1",
+			id:          domain.FundID("fund_1"),
 			fundName:    "Company A",
 			totalShares: 0,
 			wantSlug:    "fund-invalid-total-shares",
 		},
 		{
 			name:        "negative shares",
-			id:          "fund_1",
+			id:          domain.FundID("fund_1"),
 			fundName:    "Company A",
 			totalShares: -5,
 			wantSlug:    "fund-invalid-total-shares",
