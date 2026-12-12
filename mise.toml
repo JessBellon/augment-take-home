@@ -1,4 +1,5 @@
 [tools]
+"github:go-gremlins/gremlins" = "0.8.0"
 go = "1.27"
 golangci-lint = "latest"
 
@@ -9,3 +10,7 @@ idiomatic_version_file_enable_tools = ["go"]
 run = "golangci-lint run --verbose"
 [tasks.format]
 run = "golangci-lint fmt --verbose"
+
+[tasks.mut-test]
+run = "gremlins run"
+
