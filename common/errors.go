@@ -48,4 +48,3 @@ func NewIncorrectInputError(msg string, slug string) SlugError {
 		errorType: ErrorTypeIncorrectInput,
 	}
 }
-

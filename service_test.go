@@ -2,6 +2,7 @@ package augment_test
 
 import (
 	"testing"
+	"time"
 
 	augment "github.com/JessBellon/augment-funds"
 	"github.com/JessBellon/augment-funds/common"
@@ -37,17 +38,24 @@ func TestGetCapTable_FundDoesNotExist(t *testing.T) {
 func TestGetCapTable_NoTransactions(t *testing.T) {
 	t.Parallel()
 	s := InMemService()
-	fund, err := s.NewFund(t.Context(), augment.FundParams{
+	p := augment.FundParams{
 		Name:        "Company A",
 		TotalShares: 10,
-	})
+	}
+	fund, err := s.NewFund(t.Context(), p)
 	require.NoError(t, err)
 
 	capTable, err := s.GetCapTable(t.Context(), fund.ID)
 	require.NoError(t, err)
 
-	exp := map[string]int{"Company A": 10}
-	assert.Equal(t, exp, capTable)
+	want := augment.CapTable{
+		"Company A": augment.CapTableRow{
+			Owner:         "Company A",
+			Shares:        10,
+			LastTimestamp: time.Time{},
+		},
+	}
+	assert.Equal(t, want, capTable)
 }
 
 func TestGetCapTable_MultipleTransactions(t *testing.T) {
@@ -58,13 +66,21 @@ func TestGetCapTable_MultipleTransactions(t *testing.T) {
 		TotalShares: 10,
 	})
 	require.NoError(t, err)
+
 	// initial cap table
+	expectedCapTable := augment.CapTable{
+		"Company A": augment.CapTableRow{
+			Owner:         "Company A",
+			Shares:        10,
+			LastTimestamp: time.Time{},
+		},
+	}
+
 	func() {
 		t.Helper()
 		capTable, err := s.GetCapTable(t.Context(), fund.ID)
 		require.NoError(t, err)
-		exp := map[string]int{"Company A": 10}
-		assert.Equal(t, exp, capTable)
+		assert.Equal(t, expectedCapTable, capTable)
 	}()
 
 	// transfer 1
@@ -79,8 +95,17 @@ func TestGetCapTable_MultipleTransactions(t *testing.T) {
 		t.Helper()
 		capTable, err := s.GetCapTable(t.Context(), fund.ID)
 		require.NoError(t, err)
-		exp := map[string]int{"Company A": 5, "alice": 5}
-		assert.Equal(t, exp, capTable)
+		expectedCapTable["Company A"] = augment.CapTableRow{
+			Owner:         "Company A",
+			Shares:        5,
+			LastTimestamp: t1.Timestamp,
+		}
+		expectedCapTable["alice"] = augment.CapTableRow{
+			Owner:         "alice",
+			Shares:        5,
+			LastTimestamp: t1.Timestamp, // cheesing the comparison a little here
+		}
+		assert.Equal(t, expectedCapTable, capTable)
 	}()
 
 	// transfer 2
@@ -95,9 +120,20 @@ func TestGetCapTable_MultipleTransactions(t *testing.T) {
 		t.Helper()
 		capTable, err := s.GetCapTable(t.Context(), fund.ID)
 		require.NoError(t, err)
-		exp := map[string]int{"Company A": 5, "alice": 4, "bob": 1}
-		assert.Equal(t, exp, capTable)
+
+		expectedCapTable["alice"] = augment.CapTableRow{
+			Owner:         "alice",
+			Shares:        5 - 1,
+			LastTimestamp: t2.Timestamp,
+		}
+		expectedCapTable["bob"] = augment.CapTableRow{
+			Owner:         "bob",
+			Shares:        1,
+			LastTimestamp: t2.Timestamp,
+		}
+		assert.Equal(t, expectedCapTable, capTable)
 	}()
+
 	// transfer 3
 	t3, err := s.CreateTransfer(t.Context(), augment.TransferParams{
 		From:      fund.Name,
@@ -111,8 +147,18 @@ func TestGetCapTable_MultipleTransactions(t *testing.T) {
 		t.Helper()
 		capTable, err := s.GetCapTable(t.Context(), fund.ID)
 		require.NoError(t, err)
-		exp := map[string]int{"Company A": 4, "alice": 4, "bob": 2}
-		assert.Equal(t, exp, capTable)
+
+		expectedCapTable["Company A"] = augment.CapTableRow{
+			Owner:         "Company A",
+			Shares:        5 - 1,
+			LastTimestamp: t3.Timestamp,
+		}
+		expectedCapTable["bob"] = augment.CapTableRow{
+			Owner:         "bob",
+			Shares:        1 + 1,
+			LastTimestamp: t3.Timestamp,
+		}
+		assert.Equal(t, expectedCapTable, capTable)
 	}()
 
 	txs := s.ListTransfers(t.Context(), fund.ID)

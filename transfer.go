@@ -63,7 +63,7 @@ func (s Service) CreateTransfer(ctx context.Context, p TransferParams) (Transfer
 	if err != nil {
 		return Transfer{}, err
 	}
-	if (capTable[p.From] - p.NumShares) < 0 {
+	if fromRow := capTable[p.From]; !fromRow.CanTake(p.NumShares) {
 		return Transfer{},
 			common.NewSlugError("not enough shares for transfer", "too-few-shares")
 	}
