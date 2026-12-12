@@ -9,6 +9,8 @@ local linters = new Mapping {
     ["golangci_lint_fmt"] = Builtins.golangci_lint_fmt
     ["gomod_tidy"] = Builtins.gomod_tidy
     ["zizmor"] = Builtins.zizmor
+    ["buf_format"] =  Builtins.buf_format
+    ["buf_lint"] = Builtins.buf_lint
 }
 
 hooks {

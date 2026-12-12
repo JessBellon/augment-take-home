@@ -20,8 +20,6 @@ type Service struct {
 	}
 }
 
-// var ErrMissingFund = errors.New("no fund with given ID")
-
 func (s Service) GetCapTable(ctx context.Context, fundID string) (CapTable, error) {
 	fund := s.FS.Get(fundID)
 	if fund == (Fund{}) {

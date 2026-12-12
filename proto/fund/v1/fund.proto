@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package fund.v1;
+
+import "google/protobuf/timestamp.proto";
+
+message Fund {
+  string id = 1;
+  string name = 2;
+  int64 total_shares = 3;
+}
+
+message CreateFundRequest {
+  string name = 1;
+  int64 total_shares = 2;
+}
+
+message CreateFundResponse {
+  Fund fund = 1;
+}
+
+message CapTableRow {
+  string owner = 1;
+  int64 shares = 2;
+  google.protobuf.Timestamp last_timestamp = 3;
+}
+message GetCapTableRequest {
+  string fund_id = 1;
+}
+message GetCapTableResponse {
+  repeated CapTableRow rows = 1;
+}
+
+service FundService {
+  rpc CreateFund(CreateFundRequest) returns (CreateFundResponse) {}
+  rpc GetCapTable(GetCapTableRequest) returns (GetCapTableResponse) {}
+}

@@ -6,6 +6,7 @@ hk = "latest"
 actionlint = "latest"
 zizmor = "latest"
 gh = "latest"
+buf = "latest"
 
 [settings]
 idiomatic_version_file_enable_tools = ["go"]
@@ -20,5 +21,3 @@ run = "go test"
 [tasks.mut-test]
 run = "gremlins run"
 
-[tasks.pre-commit]
-run = "hk run pre-commit"

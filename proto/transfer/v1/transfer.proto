@@ -1,0 +1,37 @@
+syntax = "proto3";
+package transfer.v1;
+
+import "google/protobuf/timestamp.proto";
+
+message Transfer {
+  string id = 1;
+  string from = 2;
+  string to = 3;
+  int64 num_shares = 4;
+  string fund_id = 5;
+  google.protobuf.Timestamp timestamp = 6;
+}
+
+message CreateTransferRequest {
+  string from = 1;
+  string to = 2;
+  int64 num_shares = 3;
+  string fund_id = 4;
+}
+
+message CreateTransferResponse {
+  Transfer transfer = 1;
+}
+
+message ListTransfersRequest {
+  string fund_id = 1;
+}
+
+message ListTransfersResponse {
+  repeated Transfer transfers = 1;
+}
+
+service TransferService {
+  rpc CreateTransfer(CreateTransferRequest) returns (CreateTransferResponse);
+  rpc ListTransfers(ListTransfersRequest) returns (ListTransfersResponse);
+}
