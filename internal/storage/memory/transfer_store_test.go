@@ -161,7 +161,7 @@ func TestTransferStore_ConcurrentAtomicity(t *testing.T) {
 			defer wg.Done()
 
 			id := domain.NewTransferID()
-			_, err = store.RecordTransfer(
+			_, err := store.RecordTransfer(
 				t.Context(),
 				fund.ID,
 				func(existing []domain.Transfer) (domain.Transfer, error) {
