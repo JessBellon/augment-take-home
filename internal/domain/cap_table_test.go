@@ -195,7 +195,12 @@ func TestCapTable_CanTransfer(t *testing.T) {
 		want   bool
 	}{
 		{name: "valid partial transfer", owner: "Alice", shares: 25, want: true},
-		{name: "boundary: one share", owner: "Alice", shares: 1, want: true}, // Mutation test finding
+		{
+			name:   "boundary: one share",
+			owner:  "Alice",
+			shares: 1,
+			want:   true,
+		}, // Mutation test finding
 		{name: "boundary: exact balance", owner: "Alice", shares: 50, want: true},
 		{name: "boundary: one over balance", owner: "Alice", shares: 51, want: false},
 		{name: "boundary: zero shares", owner: "Alice", shares: 0, want: false},

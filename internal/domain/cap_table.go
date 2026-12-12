@@ -61,6 +61,7 @@ func (ct CapTable) CanTransfer(owner string, shares int) bool {
 	if !ok {
 		return false
 	}
+
 	return row.CanTake(shares)
 }
 
@@ -78,4 +79,3 @@ func (r CapTableRow) Take(shares int) int {
 func (r CapTableRow) Give(shares int) int {
 	return r.Shares + shares
 }
-

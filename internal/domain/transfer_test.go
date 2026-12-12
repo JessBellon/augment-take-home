@@ -136,7 +136,14 @@ func TestNewTransfer(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := domain.NewTransfer(tc.id, tc.fundID, tc.from, tc.to, tc.numShares, tc.timestamp)
+			got, err := domain.NewTransfer(
+				tc.id,
+				tc.fundID,
+				tc.from,
+				tc.to,
+				tc.numShares,
+				tc.timestamp,
+			)
 			assert.Zero(t, got)
 
 			var slugErr common.SlugErrorer
