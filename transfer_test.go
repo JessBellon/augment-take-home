@@ -6,6 +6,7 @@ import (
 	"github.com/JessBellon/augment-funds"
 	"github.com/JessBellon/augment-funds/common"
 	"github.com/stretchr/testify/require"
+	"github.com/stretchr/testify/assert"
 )
 
 func TestNewTransfer_FundDoesNotExist(t *testing.T) {
@@ -109,4 +110,11 @@ func TestNewTransfer_ErrValidation(t *testing.T) {
 			AssertExpectedError(t, err, test.wantErrType, test.wantSlug)
 		})
 	}
+}
+
+// Mutation test finding (INCREMENT_DECREMENT)
+func TestTransferStore_NextID(t *testing.T) {
+	s := augment.NewTransferStore()
+	id := s.NextID()
+	assert.Equal(t, id, "transfer_1")
 }
