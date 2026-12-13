@@ -94,9 +94,13 @@ func (c Config) Validate() (Config, error) {
 type Server struct {
 	HTTP *http.Server
 
-	closeOnce sync.Once
-	closeErr  error
-	closeDB   func() error
+	handler        http.Handler
+	requestMu      sync.Mutex
+	activeRequests sync.WaitGroup
+	closing        bool
+	closeOnce      sync.Once
+	closeErr       error
+	closeDB        func() error
 }
 
 // New constructs a Connect HTTP server without starting it.
@@ -128,14 +132,17 @@ func New(cfg Config) (*Server, error) {
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, connectServer)
 
-	return &Server{
+	srv := &Server{
+		handler: mux,
 		HTTP: &http.Server{
 			Addr:              cfg.Addr,
-			Handler:           mux,
 			ReadHeaderTimeout: readHeaderTimeout,
 		},
 		closeDB: closeDB,
-	}, nil
+	}
+	srv.HTTP.Handler = srv
+
+	return srv, nil
 }
 
 // NewServer is an explicit alias for New.
@@ -149,12 +156,30 @@ func (s *Server) Close() error {
 		return nil
 	}
 	s.closeOnce.Do(func() {
+		s.requestMu.Lock()
+		s.closing = true
+		s.requestMu.Unlock()
+		s.activeRequests.Wait()
 		if s.closeDB != nil {
 			s.closeErr = s.closeDB()
 		}
 	})
 
 	return s.closeErr
+}
+
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	s.requestMu.Lock()
+	if s.closing {
+		s.requestMu.Unlock()
+		http.Error(w, "server is shutting down", http.StatusServiceUnavailable)
+
+		return
+	}
+	s.activeRequests.Add(1)
+	s.requestMu.Unlock()
+	defer s.activeRequests.Done()
+	s.handler.ServeHTTP(w, r)
 }
 
 // Run serves until ctx is canceled or serving fails, then gracefully shuts down.
@@ -181,6 +206,11 @@ func (s *Server) Run(ctx context.Context, shutdownTimeout time.Duration) error {
 	case err := <-serveErr:
 		if !errors.Is(err, http.ErrServerClosed) {
 			runErr = err
+		}
+	}
+	if runErr != nil {
+		if closeErr := s.HTTP.Close(); closeErr != nil {
+			runErr = errors.Join(runErr, closeErr)
 		}
 	}
 	if closeErr := s.Close(); runErr == nil {
