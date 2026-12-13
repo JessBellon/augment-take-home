@@ -93,3 +93,15 @@ func (s *Service) GetCapTable(ctx context.Context, fundID domain.FundID) (domain
 
 	return domain.NewCapTableFromTransfers(fund, transfers)
 }
+
+// ListTransfers returns a fund's transfer history in the order transfers were recorded.
+func (s *Service) ListTransfers(
+	ctx context.Context,
+	fundID domain.FundID,
+) ([]domain.Transfer, error) {
+	if _, err := s.funds.Get(ctx, fundID); err != nil {
+		return nil, err
+	}
+
+	return s.transfers.ListByFundID(ctx, fundID)
+}
