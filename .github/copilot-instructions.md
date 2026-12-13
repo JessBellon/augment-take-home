@@ -2,7 +2,7 @@
 
 ## Repository overview
 
-This is a Go library for modeling an augment fund's share ownership and transfer history. It has no executable, HTTP server, or CLI; consumers use the packages under `internal`. Storage implementations include memory and SQLite.
+This is a Go library for modeling an augment fund's share ownership and transfer history. It includes the generated Connect v2 API contract, but has no executable, HTTP server, or CLI yet; consumers use the packages under `internal`. Storage implementations include memory and SQLite.
 
 The main flow is:
 

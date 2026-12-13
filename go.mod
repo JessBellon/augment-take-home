@@ -3,7 +3,9 @@ module github.com/JessBellon/augment-funds
 go 1.27
 
 require (
+	connectrpc.com/connect/v2 v2.2.0
 	github.com/stretchr/testify v1.12.1
+	google.golang.org/protobuf v1.36.12
 	modernc.org/sqlite v1.64.0
 )
 

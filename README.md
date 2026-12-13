@@ -33,7 +33,7 @@ The tests cover fund and transfer validation, cap table calculations, insufficie
 
 ## Use
 
-This repository currently provides a Go application/domain library; it does not include a command-line executable, HTTP server, or external database. The example below can be used from a Go package within this module (the implementation lives under Go's `internal` package boundary):
+This repository currently provides a Go application/domain library and the generated Connect v2 API contract; it does not yet include a command-line executable or HTTP server. The example below can be used from a Go package within this module (the implementation lives under Go's `internal` package boundary):
 
 ```go
 package main
