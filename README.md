@@ -29,7 +29,7 @@ buf generate
 
 `buf generate` writes generated files under `gen/go`. Check those files in with schema changes under `proto/augment/funds/v1/`.
 
-The tests cover fund and transfer validation, cap table calculations, insufficient-balance transfers, and concurrent transfers that must not overdraw an owner.
+The tests cover fund and transfer validation, cap table calculations, insufficient-balance transfers, concurrent transfers that must not overdraw an owner, and HTTP end-to-end workflows through the runnable server.
 
 ## Use
 
@@ -115,7 +115,7 @@ The resulting balances are 700 shares for Augment Fund Alpha, 200 for Bob, and 1
 ## Planned features
 
 - [x] Add Connect v2 HTTP handlers and a runnable server.
-- [ ] Add API end-to-end tests for fund creation, cap-table reads, transfers, transfer history, and SQLite persistence.
+- [x] Add API end-to-end tests for fund creation, cap-table reads, transfers, transfer history, and SQLite persistence.
 - [x] Add a SQLite-backed storage option using sqlc-generated queries.
 
 ## AI usage
