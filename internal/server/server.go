@@ -107,7 +107,10 @@ func New(cfg Config) (*Server, error) {
 
 	service := app.NewService(funds, transfers)
 	connectServer := connectrpc.NewServer()
-	fundsv1connect.RegisterFundServiceHandler(connectServer, transport.NewFundServiceHandler(service))
+	fundsv1connect.RegisterFundServiceHandler(
+		connectServer,
+		transport.NewFundServiceHandler(service),
+	)
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, connectServer)
 

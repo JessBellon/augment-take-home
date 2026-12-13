@@ -16,7 +16,12 @@ func main() {
 	flag.StringVar(&cfg.Addr, "addr", cfg.Addr, "HTTP listen address")
 	flag.StringVar(&cfg.Storage, "storage", cfg.Storage, "storage backend (memory or sqlite)")
 	flag.StringVar(&cfg.SQLitePath, "sqlite-path", cfg.SQLitePath, "SQLite database path")
-	flag.DurationVar(&cfg.ShutdownTimeout, "shutdown-timeout", cfg.ShutdownTimeout, "graceful shutdown timeout")
+	flag.DurationVar(
+		&cfg.ShutdownTimeout,
+		"shutdown-timeout",
+		cfg.ShutdownTimeout,
+		"graceful shutdown timeout",
+	)
 	flag.Parse()
 
 	srv, err := server.New(cfg)
