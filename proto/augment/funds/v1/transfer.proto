@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package augment.funds.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/JessBellon/augment-funds/gen/go/augment/funds/v1;fundsv1";
+
+// Transfer represents an immutable movement of shares between two owners.
+message Transfer {
+  string id = 1;
+  string fund_id = 2;
+  string from_owner = 3;
+  string to_owner = 4;
+  int64 num_shares = 5;
+  google.protobuf.Timestamp timestamp = 6;
+}

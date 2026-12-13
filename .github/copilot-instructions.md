@@ -2,7 +2,7 @@
 
 ## Repository overview
 
-This is a Go library for modeling an augment fund's share ownership and transfer history. It has no executable, HTTP server, or CLI; consumers use the packages under `internal`. Storage implementations include memory and SQLite.
+This is a Go library for modeling an augment fund's share ownership and transfer history. It includes the generated Connect v2 API contract, but has no executable, HTTP server, or CLI yet; consumers use the packages under `internal`. Storage implementations include memory and SQLite.
 
 The main flow is:
 
@@ -11,36 +11,27 @@ The main flow is:
 - `internal/storage/memory` provides thread-safe in-memory implementations of the domain repositories.
 - `internal/storage/sqlite` provides SQLite implementations backed by sqlc-generated queries.
 - `internal/common` defines the application's structured error types.
+- `proto/augment/funds/v1` defines the Connect v2 API contract; generated Go code lives under `gen/go`.
 
 Funds start with all shares assigned to the fund's own name. `Service.TransferShares` validates the current balance inside `TransferRepository.RecordTransfer`, appends the transfer, and lets `GetCapTable` derive balances by replaying recorded transfers. `RecordTransfer` is the concurrency boundary: repository callbacks receive a snapshot, validate or construct the transfer, and return it only if the write should be committed. Implementations must serialize this operation (the memory store uses a lock and SQLite uses a transaction).
 
 ## Build, test, lint, and format
 
-Go 1.27 is required. Agents must use the tool versions pinned in `mise.lock`. Ensure `mise` is available, then trust the repository config and run `mise install --locked` before using project tools. Do not rely on shell activation in non-interactive agent commands; use `mise run` for project tasks and `mise exec -- <command>` for tools outside a task. Do not install Go or sqlc separately.
+Go 1.27 is required. Run Go build and test commands directly when that toolchain is available; use the pinned mise tools for other project tasks when available.
 
 ```sh
-mise trust
-mise install --locked
-mise run test
-mise run lint
-mise run format
-mise run mut-test
+go test -race ./...
+go build ./...
 ```
 
-sqlc is pinned in mise, but this repository does not yet have SQL schema/query files or a sqlc configuration. When those are added, generate code with `mise exec -- sqlc generate`.
-
-For commands not exposed through a mise task:
-
-```sh
-mise exec -- go build ./...
-```
+Generate Protobuf and Connect v2 code with the pinned tools documented in the README, then run `buf generate`. Keep generated files under `gen/go` checked in and regenerate them when editing files under `proto/`.
 
 Run one package or test directly:
 
 ```sh
-mise exec -- go test -race ./internal/domain
-mise exec -- go test -race ./internal/app -run 'TestService_CreateFund'
-mise exec -- go test -race ./internal/domain -run 'TestNewCapTableFromTransfers/no_transfers'
+go test -race ./internal/domain
+go test -race ./internal/app -run 'TestService_CreateFund'
+go test -race ./internal/domain -run 'TestNewCapTableFromTransfers/no_transfers'
 ```
 
 CI runs `mise run test` on pull requests and pushes to `main`. Pre-commit hooks configured by `hk.pkl` also run formatting, linting, whitespace, workflow, and module tidiness checks; conventional commit messages are required for commit messages.

@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+package augment.funds.v1;
+
+import "augment/funds/v1/cap_table.proto";
+import "augment/funds/v1/fund.proto";
+import "augment/funds/v1/transfer.proto";
+
+option go_package = "github.com/JessBellon/augment-funds/gen/go/augment/funds/v1;fundsv1";
+
+// FundService exposes fund creation and share-ownership operations.
+service FundService {
+  // CreateFund creates a fund with its initial share pool.
+  rpc CreateFund(CreateFundRequest) returns (CreateFundResponse);
+  // GetCapTable returns ownership balances derived from transfer history.
+  rpc GetCapTable(GetCapTableRequest) returns (GetCapTableResponse);
+  // TransferShares atomically transfers shares between owners.
+  rpc TransferShares(TransferSharesRequest) returns (TransferSharesResponse);
+  // ListTransfers returns a fund's transfers in recording order.
+  rpc ListTransfers(ListTransfersRequest) returns (ListTransfersResponse);
+}
+
+// CreateFundRequest contains the fund's name and total share count.
+message CreateFundRequest {
+  string name = 1;
+  int64 total_shares = 2;
+}
+
+// CreateFundResponse contains the created fund.
+message CreateFundResponse {
+  Fund fund = 1;
+}
+
+// GetCapTableRequest identifies the fund whose cap table is requested.
+message GetCapTableRequest {
+  string fund_id = 1;
+}
+
+// GetCapTableResponse contains the fund's current cap table.
+message GetCapTableResponse {
+  CapTable cap_table = 1;
+}
+
+// TransferSharesRequest describes an ownership transfer.
+message TransferSharesRequest {
+  string fund_id = 1;
+  string from_owner = 2;
+  string to_owner = 3;
+  int64 num_shares = 4;
+}
+
+// TransferSharesResponse contains the recorded transfer.
+message TransferSharesResponse {
+  Transfer transfer = 1;
+}
+
+// ListTransfersRequest identifies the fund whose history is requested.
+message ListTransfersRequest {
+  string fund_id = 1;
+}
+
+// ListTransfersResponse contains transfers in recording order.
+message ListTransfersResponse {
+  repeated Transfer transfers = 1;
+}
