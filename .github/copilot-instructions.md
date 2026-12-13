@@ -2,16 +2,17 @@
 
 ## Repository overview
 
-This is a Go library for modeling an augment fund's share ownership and transfer history. It has no executable, HTTP server, CLI, or persistent database; consumers use the packages under `internal`.
+This is a Go library for modeling an augment fund's share ownership and transfer history. It has no executable, HTTP server, or CLI; consumers use the packages under `internal`. Storage implementations include memory and SQLite.
 
 The main flow is:
 
 - `internal/domain` owns entities, repository interfaces, invariant constructors, and cap-table replay.
 - `internal/app` implements use cases and coordinates the repository interfaces.
 - `internal/storage/memory` provides thread-safe in-memory implementations of the domain repositories.
+- `internal/storage/sqlite` provides SQLite implementations backed by sqlc-generated queries.
 - `internal/common` defines the application's structured error types.
 
-Funds start with all shares assigned to the fund's own name. `Service.TransferShares` validates the current balance while holding the transfer-store write lock, appends the transfer, and lets `GetCapTable` derive balances by replaying recorded transfers. `TransferStore.RecordTransfer` is the concurrency boundary: repository callbacks receive a snapshot, validate or construct the transfer, and return it only if the write should be committed.
+Funds start with all shares assigned to the fund's own name. `Service.TransferShares` validates the current balance inside `TransferRepository.RecordTransfer`, appends the transfer, and lets `GetCapTable` derive balances by replaying recorded transfers. `RecordTransfer` is the concurrency boundary: repository callbacks receive a snapshot, validate or construct the transfer, and return it only if the write should be committed. Implementations must serialize this operation (the memory store uses a lock and SQLite uses a transaction).
 
 ## Build, test, lint, and format
 
@@ -50,7 +51,8 @@ CI runs `mise run test` on pull requests and pushes to `main`. Pre-commit hooks 
 ## Key conventions
 
 - New domain objects must be created through `domain.NewFund` and `domain.NewTransfer`; they enforce required IDs/names, share bounds, sender-recipient differences, and timestamps.
-- Repository contracts belong in `internal/domain`; implementations live in `internal/storage`. Preserve the compile-time interface assertions in the memory stores.
+- Repository contracts belong in `internal/domain`; implementations live in `internal/storage`. Preserve compile-time interface assertions in each repository implementation.
+- SQLite persistence uses sqlc; keep SQL in `internal/storage/sqlite/queries.sql` and `schema.sql`, and run sqlc generation after query or schema changes. Do not add raw CRUD SQL to repository implementations.
 - Store transfers by `domain.FundID` and return transfer history in append/recording order. `ListByFundID` must isolate internal state from callers, as `TransferStore` does with `slices.Clone`.
 - Transfers are atomic. Use `TransferRepository.RecordTransfer` rather than separately loading and appending transfer data when the operation changes balances.
 - Cap-table calculations replay the transfer history from the fund's initial share pool. Do not maintain a separate persisted balance; `NewCapTableFromTransfers` is the source of derived balances.

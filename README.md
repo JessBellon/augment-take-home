@@ -98,12 +98,13 @@ The resulting balances are 700 shares for Augment Fund Alpha, 200 for Bob, and 1
 - The cap table is derived by replaying the fund's transfer history. Each row reports the owner's current shares and the timestamp of their most recent transfer; the initial owner's timestamp is unset until a transfer occurs.
 - Transfer history is returned in the order transfers were recorded. The service validates that the fund exists before returning its history.
 - The in-memory stores are safe for concurrent use, but data is lost when the process exits.
+- SQLite stores use sqlc-generated queries. Open a file-backed or in-memory database with `sqlite.Open("fund.db")` or `sqlite.Open(":memory:")`, pass the resulting `*sql.DB` to `sqlite.NewFundStore` and `sqlite.NewTransferStore`, and close it when finished. SQL schema and query sources live in `internal/storage/sqlite/schema.sql` and `queries.sql`; regenerate the Go code with `sqlc generate`.
 
 ## Planned features
 
 - [ ] Add Protocol Buffers definitions and Buf-based HTTP and gRPC code generation.
 - [ ] Add end-to-end tests for the generated HTTP and gRPC interfaces.
-- [ ] Add a SQLite-backed storage option.
+- [x] Add a SQLite-backed storage option using sqlc-generated queries.
 
 ## AI usage
 
