@@ -21,7 +21,17 @@ mise install
 mise run test
 ```
 
+When SQL schema and query files are added with a sqlc configuration, generate Go code with:
+
+```sh
+mise exec -- sqlc generate
+```
+
 The tests cover fund and transfer validation, cap table calculations, insufficient-balance transfers, and concurrent transfers that must not overdraw an owner.
+
+## Dev container
+
+Open the repository in VS Code and choose **Reopen in Container**. The Dev Container installs the tools pinned by `mise.toml` and `mise.lock` after creation. Docker or another compatible Dev Container runtime is required; no database service is needed for the current in-memory tests.
 
 ## Use
 

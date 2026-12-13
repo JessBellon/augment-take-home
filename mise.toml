@@ -3,6 +3,7 @@
 go = "1.27"
 golangci-lint = "latest"
 hk = "latest"
+"github:sqlc-dev/sqlc" = "1.31.1"
 zizmor = "latest"
 gh = "latest"
 jactionlint = "latest"
