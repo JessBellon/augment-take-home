@@ -5,20 +5,20 @@ A small Go application for tracking share ownership in an Augment Fund. It suppo
 ## Requirements
 
 - Go 1.27 or later
-- [mise](https://mise.jdx.dev/) is optional, but can install the pinned tools declared in `mise.toml`
+- [mise](https://mise.jdx.dev/) to install the tool versions pinned in `mise.lock`
 
 ## Build and test
 
 ```sh
-go build ./...
-go test -race ./...
+mise trust
+mise install --locked
+mise run test
 ```
 
-Or, with mise:
+For commands without a mise task, run them through mise to use the configured tool versions:
 
 ```sh
-mise install
-mise run test
+mise exec -- go build ./...
 ```
 
 When SQL schema and query files are added with a sqlc configuration, generate Go code with:
@@ -28,10 +28,6 @@ mise exec -- sqlc generate
 ```
 
 The tests cover fund and transfer validation, cap table calculations, insufficient-balance transfers, and concurrent transfers that must not overdraw an owner.
-
-## Dev container
-
-Open the repository in VS Code and choose **Reopen in Container**. The Dev Container installs the tools pinned by `mise.toml` and `mise.lock` after creation. Docker or another compatible Dev Container runtime is required; no database service is needed for the current in-memory tests.
 
 ## Use
 
