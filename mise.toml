@@ -26,10 +26,10 @@ run = "go test -race ./..."
 run = "buf lint"
 [tasks.buf-breaking]
 run = """
-if git cat-file -e main:proto/augment/funds/v1/fund.proto 2>/dev/null; then
-  buf breaking --against '.git#branch=main,subdir=proto'
+if git cat-file -e origin/main:proto/augment/funds/v1/fund.proto 2>/dev/null; then
+  buf breaking --against '.git#branch=origin/main,subdir=proto'
 else
-  echo "Skipping Buf breaking check: main has no protobuf baseline yet."
+  echo "Skipping Buf breaking check: origin/main has no protobuf baseline yet."
 fi
 """
 [tasks.buf-generate-check]
