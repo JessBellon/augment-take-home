@@ -16,7 +16,7 @@ Funds start with all shares assigned to the fund's own name. `Service.TransferSh
 
 ## Build, test, lint, and format
 
-Go 1.27 is required. Prefer `mise` for installing and running project tools: it provides the configured Go and tool versions and the repository's standard tasks. The Dev Container in `.devcontainer/` installs these tools from `mise.toml` and `mise.lock`; use `mise install --locked` to preserve the locked versions. Do not install Go or sqlc separately. Use direct tool commands only when mise is unavailable or a task is not exposed through a mise task.
+Go 1.27 is required. Local development and CI use `mise` to install Go and the configured tool versions from `mise.toml` and `mise.lock`; use `mise install --locked` to preserve the locked versions. The Dev Container image instead includes Go 1.27.5 directly from the checksums in `mise.lock`, and post-create setup installs only the remaining locked tools with mise. Do not install sqlc separately. Use direct tool commands only when mise is unavailable or a task is not exposed through a mise task.
 
 ```sh
 mise install --locked

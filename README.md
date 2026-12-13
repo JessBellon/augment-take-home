@@ -5,7 +5,7 @@ A small Go application for tracking share ownership in an Augment Fund. It suppo
 ## Requirements
 
 - Go 1.27 or later
-- [mise](https://mise.jdx.dev/) is optional, but can install the pinned tools declared in `mise.toml`
+- [mise](https://mise.jdx.dev/) is optional, but can install the pinned Go and tools declared in `mise.toml`
 
 ## Build and test
 
@@ -17,7 +17,7 @@ go test -race ./...
 Or, with mise:
 
 ```sh
-mise install
+mise install --locked
 mise run test
 ```
 
@@ -31,7 +31,7 @@ The tests cover fund and transfer validation, cap table calculations, insufficie
 
 ## Dev container
 
-Open the repository in VS Code and choose **Reopen in Container**. The Dev Container installs the tools pinned by `mise.toml` and `mise.lock` after creation. Docker or another compatible Dev Container runtime is required; no database service is needed for the current in-memory tests.
+Open the repository in VS Code and choose **Reopen in Container**. The image includes Go 1.27.5, installed from the version and architecture-specific checksums in `mise.lock`; post-create setup uses mise to install the remaining locked tools, without downloading Go again. Local development and CI continue to use mise to install Go and the other pinned tools. Docker or another compatible Dev Container runtime is required; no database service is needed for the current in-memory tests.
 
 ## Use
 

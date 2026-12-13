@@ -4,5 +4,5 @@
     "dockerfile": "Dockerfile"
   },
   "remoteUser": "vscode",
-  "postCreateCommand": "mise trust && mise install --locked"
+  "postCreateCommand": "mise trust && mise install --locked gh golangci-lint hk github:sqlc-dev/sqlc zizmor jactionlint shellcheck github:go-gremlins/gremlins"
 }
