@@ -110,12 +110,15 @@ func TestHTTPSQLitePersistenceAfterServerReopen(t *testing.T) {
 	require.NoError(t, err)
 	fundID := created.GetFund().GetId()
 
-	transfer, err := firstClient.TransferShares(context.Background(), &fundsv1.TransferSharesRequest{
-		FundId:    fundID,
-		FromOwner: "Persistent Fund",
-		ToOwner:   "Owner",
-		NumShares: 30,
-	})
+	transfer, err := firstClient.TransferShares(
+		context.Background(),
+		&fundsv1.TransferSharesRequest{
+			FundId:    fundID,
+			FromOwner: "Persistent Fund",
+			ToOwner:   "Owner",
+			NumShares: 30,
+		},
+	)
 	require.NoError(t, err)
 	require.NotNil(t, transfer.GetTransfer())
 	require.NoError(t, firstServer.Close())
@@ -139,9 +142,12 @@ func TestHTTPSQLitePersistenceAfterServerReopen(t *testing.T) {
 	require.Equal(t, []string{"Owner", "Persistent Fund"}, capTableOwners(table))
 	assert.Equal(t, []int64{30, 50}, capTableShares(table))
 
-	history, err := reopenedClient.ListTransfers(context.Background(), &fundsv1.ListTransfersRequest{
-		FundId: fundID,
-	})
+	history, err := reopenedClient.ListTransfers(
+		context.Background(),
+		&fundsv1.ListTransfersRequest{
+			FundId: fundID,
+		},
+	)
 	require.NoError(t, err)
 	require.Len(t, history.GetTransfers(), 1)
 	assert.Equal(t, transfer.GetTransfer().GetId(), history.GetTransfers()[0].GetId())
