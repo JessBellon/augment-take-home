@@ -30,8 +30,9 @@ func main() {
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 	if err := srv.Run(ctx, cfg.ShutdownTimeout); err != nil {
+		stop()
 		log.Fatalf("run server: %v", err)
 	}
+	stop()
 }

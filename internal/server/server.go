@@ -26,6 +26,15 @@ const (
 	DefaultStorage         = "memory"
 	DefaultSQLitePath      = "funds.db"
 	DefaultShutdownTimeout = 10 * time.Second
+	sqliteStorage          = "sqlite"
+	readHeaderTimeout      = 5 * time.Second
+)
+
+var (
+	errShutdownTimeout      = errors.New("shutdown timeout must be positive")
+	errSQLitePathEmpty      = errors.New("sqlite path must not be empty")
+	errServerNotInitialized = errors.New("server is not initialized")
+	errUnsupportedStorage   = errors.New("unsupported storage")
 )
 
 // Config controls server startup.
@@ -63,16 +72,21 @@ func (c Config) Validate() (Config, error) {
 		c.ShutdownTimeout = defaults.ShutdownTimeout
 	}
 	if c.ShutdownTimeout < 0 {
-		return Config{}, errors.New("shutdown timeout must be positive")
+		return Config{}, errShutdownTimeout
 	}
 	switch c.Storage {
-	case "memory", "sqlite":
+	case DefaultStorage, sqliteStorage:
 	default:
-		return Config{}, fmt.Errorf("unsupported storage %q (want memory or sqlite)", c.Storage)
+		return Config{}, fmt.Errorf(
+			"%w %q (want memory or sqlite)",
+			errUnsupportedStorage,
+			c.Storage,
+		)
 	}
-	if c.Storage == "sqlite" && strings.TrimSpace(c.SQLitePath) == "" {
-		return Config{}, errors.New("sqlite path must not be empty")
+	if c.Storage == sqliteStorage && strings.TrimSpace(c.SQLitePath) == "" {
+		return Config{}, errSQLitePathEmpty
 	}
+
 	return c, nil
 }
 
@@ -95,7 +109,7 @@ func New(cfg Config) (*Server, error) {
 	var funds domain.FundRepository = memory.NewFundStore()
 	var transfers domain.TransferRepository = memory.NewTransferStore()
 	var closeDB func() error
-	if cfg.Storage == "sqlite" {
+	if cfg.Storage == sqliteStorage {
 		db, err := sqlitestore.Open(cfg.SQLitePath)
 		if err != nil {
 			return nil, err
@@ -118,7 +132,7 @@ func New(cfg Config) (*Server, error) {
 		HTTP: &http.Server{
 			Addr:              cfg.Addr,
 			Handler:           mux,
-			ReadHeaderTimeout: 5 * time.Second,
+			ReadHeaderTimeout: readHeaderTimeout,
 		},
 		closeDB: closeDB,
 	}, nil
@@ -139,18 +153,19 @@ func (s *Server) Close() error {
 			s.closeErr = s.closeDB()
 		}
 	})
+
 	return s.closeErr
 }
 
 // Run serves until ctx is canceled or serving fails, then gracefully shuts down.
 func (s *Server) Run(ctx context.Context, shutdownTimeout time.Duration) error {
 	if s == nil || s.HTTP == nil {
-		return errors.New("server is not initialized")
+		return errServerNotInitialized
 	}
 	if shutdownTimeout <= 0 {
 		shutdownTimeout = DefaultShutdownTimeout
 	}
-	listener, err := net.Listen("tcp", s.HTTP.Addr)
+	listener, err := (&net.ListenConfig{}).Listen(context.WithoutCancel(ctx), "tcp", s.HTTP.Addr)
 	if err != nil {
 		return err
 	}
@@ -160,7 +175,7 @@ func (s *Server) Run(ctx context.Context, shutdownTimeout time.Duration) error {
 	var runErr error
 	select {
 	case <-ctx.Done():
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
 		runErr = s.HTTP.Shutdown(shutdownCtx)
 		cancel()
 	case err := <-serveErr:
@@ -171,5 +186,6 @@ func (s *Server) Run(ctx context.Context, shutdownTimeout time.Duration) error {
 	if closeErr := s.Close(); runErr == nil {
 		runErr = closeErr
 	}
+
 	return runErr
 }

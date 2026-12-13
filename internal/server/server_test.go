@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/JessBellon/augment-funds/internal/server"
+	"github.com/stretchr/testify/require"
 )
 
 func TestConfigValidateDefaultsAndStorage(t *testing.T) {
@@ -99,8 +100,8 @@ func TestHandlerRejectsUnknownRoute(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer srv.Close()
-	req, err := http.NewRequest(http.MethodGet, "/unknown", nil)
+	t.Cleanup(func() { require.NoError(t, srv.Close()) })
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, "/unknown", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
