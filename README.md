@@ -5,27 +5,29 @@ A small Go application for tracking share ownership in an Augment Fund. It suppo
 ## Requirements
 
 - Go 1.27 or later
-- [mise](https://mise.jdx.dev/) to install the tool versions pinned in `mise.lock`
 
 ## Build and test
 
 ```sh
-mise trust
-mise install --locked
-mise run test
+go test -race ./...
 ```
 
-For commands without a mise task, run them through mise to use the configured tool versions:
+Build the module with:
 
 ```sh
-mise exec -- go build ./...
+go build ./...
 ```
 
-When SQL schema and query files are added with a sqlc configuration, generate Go code with:
+Generate the Protocol Buffer and Connect v2 Go code with the pinned tools:
 
 ```sh
-mise exec -- sqlc generate
+go install github.com/bufbuild/buf/cmd/buf@v1.76.0
+go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+go install connectrpc.com/connect/v2/cmd/protoc-gen-connect-go@v2.2.0
+buf generate
 ```
+
+`buf generate` writes generated files under `gen/go`. Check those files in with schema changes under `proto/augment/funds/v1/`.
 
 The tests cover fund and transfer validation, cap table calculations, insufficient-balance transfers, and concurrent transfers that must not overdraw an owner.
 
@@ -98,8 +100,8 @@ The resulting balances are 700 shares for Augment Fund Alpha, 200 for Bob, and 1
 
 ## Planned features
 
-- [ ] Add Protocol Buffers definitions and Buf-based HTTP and gRPC code generation.
-- [ ] Add end-to-end tests for the generated HTTP and gRPC interfaces.
+- [ ] Add Connect v2 HTTP handlers and a runnable server.
+- [ ] Add API end-to-end tests for fund creation, cap-table reads, transfers, transfer history, and SQLite persistence.
 - [x] Add a SQLite-backed storage option using sqlc-generated queries.
 
 ## AI usage
