@@ -33,7 +33,21 @@ The tests cover fund and transfer validation, cap table calculations, insufficie
 
 ## Use
 
-This repository currently provides a Go application/domain library and the generated Connect v2 API contract; it does not yet include a command-line executable or HTTP server. The example below can be used from a Go package within this module (the implementation lives under Go's `internal` package boundary):
+The repository includes a runnable Connect v2 HTTP server. Start it with in-memory storage:
+
+```sh
+go run ./cmd/server
+```
+
+Use SQLite for persistence:
+
+```sh
+go run ./cmd/server -storage sqlite -sqlite-path funds.db -addr :8080
+```
+
+The server also accepts `-shutdown-timeout`. It installs the generated Connect, gRPC, and gRPC-Web routes using the standard library HTTP server. Storage is owned by the server and closed during graceful shutdown.
+
+The application/domain API can also be used from a Go package within this module (the implementation lives under Go's `internal` package boundary):
 
 ```go
 package main
@@ -100,7 +114,7 @@ The resulting balances are 700 shares for Augment Fund Alpha, 200 for Bob, and 1
 
 ## Planned features
 
-- [ ] Add Connect v2 HTTP handlers and a runnable server.
+- [x] Add Connect v2 HTTP handlers and a runnable server.
 - [ ] Add API end-to-end tests for fund creation, cap-table reads, transfers, transfer history, and SQLite persistence.
 - [x] Add a SQLite-backed storage option using sqlc-generated queries.
 

@@ -2,7 +2,7 @@
 
 ## Repository overview
 
-This is a Go library for modeling an augment fund's share ownership and transfer history. It includes the generated Connect v2 API contract, but has no executable, HTTP server, or CLI yet; consumers use the packages under `internal`. Storage implementations include memory and SQLite.
+This is a Go application for modeling an augment fund's share ownership and transfer history. It includes a runnable Connect v2 HTTP server under `cmd/server`; consumers use the packages under `internal`. Storage implementations include memory and SQLite.
 
 The main flow is:
 
@@ -11,6 +11,7 @@ The main flow is:
 - `internal/storage/memory` provides thread-safe in-memory implementations of the domain repositories.
 - `internal/storage/sqlite` provides SQLite implementations backed by sqlc-generated queries.
 - `internal/common` defines the application's structured error types.
+- `internal/server` wires storage, the application service, and the generated Connect HTTP routes; `cmd/server` provides the runnable entrypoint.
 - `proto/augment/funds/v1` defines the Connect v2 API contract; generated Go code lives under `gen/go`.
 
 Funds start with all shares assigned to the fund's own name. `Service.TransferShares` validates the current balance inside `TransferRepository.RecordTransfer`, appends the transfer, and lets `GetCapTable` derive balances by replaying recorded transfers. `RecordTransfer` is the concurrency boundary: repository callbacks receive a snapshot, validate or construct the transfer, and return it only if the write should be committed. Implementations must serialize this operation (the memory store uses a lock and SQLite uses a transaction).
