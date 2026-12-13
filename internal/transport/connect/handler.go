@@ -32,7 +32,10 @@ func NewHandler(service *app.Service) *FundServiceHandler {
 	return NewFundServiceHandler(service)
 }
 
-func (h *FundServiceHandler) CreateFund(ctx context.Context, req *fundsv1.CreateFundRequest) (*fundsv1.CreateFundResponse, error) {
+func (h *FundServiceHandler) CreateFund(
+	ctx context.Context,
+	req *fundsv1.CreateFundRequest,
+) (*fundsv1.CreateFundResponse, error) {
 	if req == nil {
 		return nil, invalidArgument("request is required")
 	}
@@ -47,7 +50,10 @@ func (h *FundServiceHandler) CreateFund(ctx context.Context, req *fundsv1.Create
 	return &fundsv1.CreateFundResponse{Fund: fundToProto(fund)}, nil
 }
 
-func (h *FundServiceHandler) GetCapTable(ctx context.Context, req *fundsv1.GetCapTableRequest) (*fundsv1.GetCapTableResponse, error) {
+func (h *FundServiceHandler) GetCapTable(
+	ctx context.Context,
+	req *fundsv1.GetCapTableRequest,
+) (*fundsv1.GetCapTableResponse, error) {
 	if req == nil {
 		return nil, invalidArgument("request is required")
 	}
@@ -69,7 +75,10 @@ func (h *FundServiceHandler) GetCapTable(ctx context.Context, req *fundsv1.GetCa
 	}, nil
 }
 
-func (h *FundServiceHandler) TransferShares(ctx context.Context, req *fundsv1.TransferSharesRequest) (*fundsv1.TransferSharesResponse, error) {
+func (h *FundServiceHandler) TransferShares(
+	ctx context.Context,
+	req *fundsv1.TransferSharesRequest,
+) (*fundsv1.TransferSharesResponse, error) {
 	if req == nil {
 		return nil, invalidArgument("request is required")
 	}
@@ -90,7 +99,10 @@ func (h *FundServiceHandler) TransferShares(ctx context.Context, req *fundsv1.Tr
 	return &fundsv1.TransferSharesResponse{Transfer: transferToProto(transfer)}, nil
 }
 
-func (h *FundServiceHandler) ListTransfers(ctx context.Context, req *fundsv1.ListTransfersRequest) (*fundsv1.ListTransfersResponse, error) {
+func (h *FundServiceHandler) ListTransfers(
+	ctx context.Context,
+	req *fundsv1.ListTransfersRequest,
+) (*fundsv1.ListTransfersResponse, error) {
 	if req == nil {
 		return nil, invalidArgument("request is required")
 	}
