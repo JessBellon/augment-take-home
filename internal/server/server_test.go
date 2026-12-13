@@ -2,6 +2,7 @@ package server_test
 
 import (
 	"context"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -88,6 +89,29 @@ func TestRunStopsOnContextCancellation(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
+	if err := srv.Run(ctx, time.Second); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRunDoesNotListenWithCanceledContext(t *testing.T) {
+	t.Parallel()
+
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { require.NoError(t, listener.Close()) })
+
+	srv, err := server.New(server.Config{Addr: listener.Addr().String()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	require.NoError(t, srv.Close())
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
 	if err := srv.Run(ctx, time.Second); err != nil {
 		t.Fatal(err)
 	}
