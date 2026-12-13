@@ -142,3 +142,48 @@ func TestService_TransferSharesAndGetCapTable(t *testing.T) {
 		assert.Equal(t, 100, ct["Alice"].Shares)
 	})
 }
+
+func TestService_ListTransfers(t *testing.T) {
+	t.Parallel()
+
+	t.Run("returns transfers in recording order", func(t *testing.T) {
+		t.Parallel()
+
+		svc := newTestService()
+		fund, err := svc.CreateFund(t.Context(), "Company A", 1000)
+		require.NoError(t, err)
+
+		first, err := svc.TransferShares(t.Context(), fund.ID, fund.Name, "Alice", 400)
+		require.NoError(t, err)
+		second, err := svc.TransferShares(t.Context(), fund.ID, "Alice", "Bob", 150)
+		require.NoError(t, err)
+
+		got, err := svc.ListTransfers(t.Context(), fund.ID)
+		require.NoError(t, err)
+		assert.Equal(t, []domain.Transfer{first, second}, got)
+	})
+
+	t.Run("returns an empty history for a fund without transfers", func(t *testing.T) {
+		t.Parallel()
+
+		svc := newTestService()
+		fund, err := svc.CreateFund(t.Context(), "Company A", 1000)
+		require.NoError(t, err)
+
+		got, err := svc.ListTransfers(t.Context(), fund.ID)
+		require.NoError(t, err)
+		assert.Empty(t, got)
+	})
+
+	t.Run("returns not found error for unknown fund", func(t *testing.T) {
+		t.Parallel()
+
+		svc := newTestService()
+
+		_, err := svc.ListTransfers(t.Context(), "fund_999")
+
+		var slugErr common.SlugErrorer
+		require.ErrorAs(t, err, &slugErr)
+		assert.Equal(t, "fund-not-found", slugErr.Slug())
+	})
+}
