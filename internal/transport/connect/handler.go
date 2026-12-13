@@ -47,6 +47,7 @@ func (h *FundServiceHandler) CreateFund(
 	if err != nil {
 		return nil, mapError(err)
 	}
+
 	return &fundsv1.CreateFundResponse{Fund: fundToProto(fund)}, nil
 }
 
@@ -70,6 +71,7 @@ func (h *FundServiceHandler) GetCapTable(
 	for _, owner := range owners {
 		rows = append(rows, capTableRowToProto(table[owner]))
 	}
+
 	return &fundsv1.GetCapTableResponse{
 		CapTable: &fundsv1.CapTable{Rows: rows},
 	}, nil
@@ -96,6 +98,7 @@ func (h *FundServiceHandler) TransferShares(
 	if err != nil {
 		return nil, mapError(err)
 	}
+
 	return &fundsv1.TransferSharesResponse{Transfer: transferToProto(transfer)}, nil
 }
 
@@ -114,6 +117,7 @@ func (h *FundServiceHandler) ListTransfers(
 	for _, transfer := range transfers {
 		result = append(result, transferToProto(transfer))
 	}
+
 	return &fundsv1.ListTransfersResponse{Transfers: result}, nil
 }
 
@@ -122,6 +126,7 @@ func int64ToInt(value int64) (int, error) {
 	if value > maxInt || value < -maxInt-1 {
 		return 0, invalidArgument("share count is outside the supported range")
 	}
+
 	return int(value), nil
 }
 
@@ -133,8 +138,7 @@ func mapError(err error) error {
 	if err == nil {
 		return nil
 	}
-	var slugErr common.SlugErrorer
-	if errors.As(err, &slugErr) {
+	if slugErr, ok := errors.AsType[common.SlugErrorer](err); ok {
 		switch slugErr.Slug() {
 		case "fund-not-found":
 			return connectrpc.NewError(connectrpc.CodeNotFound, slugErr.Error())
@@ -152,6 +156,7 @@ func mapError(err error) error {
 	if errors.Is(err, context.DeadlineExceeded) {
 		return connectrpc.NewError(connectrpc.CodeDeadlineExceeded, err.Error())
 	}
+
 	return connectrpc.NewError(connectrpc.CodeInternal, err.Error())
 }
 
@@ -182,5 +187,6 @@ func capTableRowToProto(row domain.CapTableRow) *fundsv1.CapTableRow {
 	if !row.LastTimestamp.IsZero() {
 		result.LastTimestamp = timestamppb.New(row.LastTimestamp)
 	}
+
 	return result
 }

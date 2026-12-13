@@ -31,41 +31,41 @@ func TestFundServiceHandlerSuccessAndConversions(t *testing.T) {
 		TotalShares: 100,
 	})
 	require.NoError(t, err)
-	require.NotNil(t, created.Fund)
-	assert.Equal(t, int64(100), created.Fund.TotalShares)
+	require.NotNil(t, created.GetFund())
+	assert.Equal(t, int64(100), created.GetFund().GetTotalShares())
 
 	initial, err := h.GetCapTable(
 		context.Background(),
-		&fundsv1.GetCapTableRequest{FundId: created.Fund.Id},
+		&fundsv1.GetCapTableRequest{FundId: created.GetFund().GetId()},
 	)
 	require.NoError(t, err)
-	require.Len(t, initial.CapTable.Rows, 1)
-	assert.Nil(t, initial.CapTable.Rows[0].LastTimestamp)
+	require.Len(t, initial.GetCapTable().GetRows(), 1)
+	assert.Nil(t, initial.GetCapTable().GetRows()[0].GetLastTimestamp())
 
 	transfer, err := h.TransferShares(context.Background(), &fundsv1.TransferSharesRequest{
-		FundId: created.Fund.Id, FromOwner: "Augment", ToOwner: "Zed", NumShares: 25,
+		FundId: created.GetFund().GetId(), FromOwner: "Augment", ToOwner: "Zed", NumShares: 25,
 	})
 	require.NoError(t, err)
-	assert.Equal(t, int64(25), transfer.Transfer.NumShares)
-	require.NotNil(t, transfer.Transfer.Timestamp)
+	assert.Equal(t, int64(25), transfer.GetTransfer().GetNumShares())
+	require.NotNil(t, transfer.GetTransfer().GetTimestamp())
 
 	table, err := h.GetCapTable(
 		context.Background(),
-		&fundsv1.GetCapTableRequest{FundId: created.Fund.Id},
+		&fundsv1.GetCapTableRequest{FundId: created.GetFund().GetId()},
 	)
 	require.NoError(t, err)
-	require.Len(t, table.CapTable.Rows, 2)
-	assert.Equal(t, "Augment", table.CapTable.Rows[0].Owner)
-	assert.Equal(t, "Zed", table.CapTable.Rows[1].Owner)
-	assert.NotNil(t, table.CapTable.Rows[1].LastTimestamp)
+	require.Len(t, table.GetCapTable().GetRows(), 2)
+	assert.Equal(t, "Augment", table.GetCapTable().GetRows()[0].GetOwner())
+	assert.Equal(t, "Zed", table.GetCapTable().GetRows()[1].GetOwner())
+	assert.NotNil(t, table.GetCapTable().GetRows()[1].GetLastTimestamp())
 
 	history, err := h.ListTransfers(
 		context.Background(),
-		&fundsv1.ListTransfersRequest{FundId: created.Fund.Id},
+		&fundsv1.ListTransfersRequest{FundId: created.GetFund().GetId()},
 	)
 	require.NoError(t, err)
-	require.Len(t, history.Transfers, 1)
-	assert.Equal(t, transfer.Transfer.Id, history.Transfers[0].Id)
+	require.Len(t, history.GetTransfers(), 1)
+	assert.Equal(t, transfer.GetTransfer().GetId(), history.GetTransfers()[0].GetId())
 }
 
 func TestFundServiceHandlerErrorMappings(t *testing.T) {
@@ -83,6 +83,7 @@ func TestFundServiceHandlerErrorMappings(t *testing.T) {
 					context.Background(),
 					&fundsv1.CreateFundRequest{TotalShares: 1},
 				)
+
 				return err
 			},
 			code: connectrpc.CodeInvalidArgument,
@@ -94,6 +95,7 @@ func TestFundServiceHandlerErrorMappings(t *testing.T) {
 					context.Background(),
 					&fundsv1.GetCapTableRequest{FundId: "missing"},
 				)
+
 				return err
 			},
 			code: connectrpc.CodeNotFound,
@@ -107,8 +109,13 @@ func TestFundServiceHandlerErrorMappings(t *testing.T) {
 				)
 				require.NoError(t, err)
 				_, err = h.TransferShares(context.Background(), &fundsv1.TransferSharesRequest{
-					FundId: fund.Fund.Id, FromOwner: "Fund", ToOwner: "Buyer", NumShares: 11,
+					FundId: fund.GetFund().
+						GetId(),
+					FromOwner: "Fund",
+					ToOwner:   "Buyer",
+					NumShares: 11,
 				})
+
 				return err
 			},
 			code: connectrpc.CodeFailedPrecondition,
@@ -117,6 +124,8 @@ func TestFundServiceHandlerErrorMappings(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.code, connectrpc.CodeOf(tt.call(newHandler())))
 		})
 	}
