@@ -153,9 +153,16 @@ func TestHTTPSQLitePersistenceAfterServerReopen(t *testing.T) {
 	assert.Equal(t, transfer.GetTransfer().GetId(), history.GetTransfers()[0].GetId())
 }
 
-func newFundClient(baseURL string) fundsv1connect.FundServiceClient {
+type fundClient struct {
+	fundsv1connect.FundServiceClient
+}
+
+func newFundClient(baseURL string) *fundClient {
 	transport := connecthttp.NewTransport(http.DefaultClient, baseURL)
-	return fundsv1connect.NewFundServiceClient(connectrpc.NewClient(transport))
+
+	return &fundClient{
+		FundServiceClient: fundsv1connect.NewFundServiceClient(connectrpc.NewClient(transport)),
+	}
 }
 
 func capTableOwners(response *fundsv1.GetCapTableResponse) []string {
@@ -163,6 +170,7 @@ func capTableOwners(response *fundsv1.GetCapTableResponse) []string {
 	for _, row := range response.GetCapTable().GetRows() {
 		owners = append(owners, row.GetOwner())
 	}
+
 	return owners
 }
 
@@ -171,5 +179,6 @@ func capTableShares(response *fundsv1.GetCapTableResponse) []int64 {
 	for _, row := range response.GetCapTable().GetRows() {
 		shares = append(shares, row.GetShares())
 	}
+
 	return shares
 }
