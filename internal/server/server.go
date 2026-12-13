@@ -96,7 +96,8 @@ type Server struct {
 
 	handler        http.Handler
 	requestMu      sync.Mutex
-	activeRequests sync.WaitGroup
+	activeRequests int
+	requestsDone   chan struct{}
 	closing        bool
 	closeOnce      sync.Once
 	closeErr       error
@@ -138,7 +139,8 @@ func New(cfg Config) (*Server, error) {
 			Addr:              cfg.Addr,
 			ReadHeaderTimeout: readHeaderTimeout,
 		},
-		closeDB: closeDB,
+		requestsDone: closedRequestsChannel(),
+		closeDB:      closeDB,
 	}
 	srv.HTTP.Handler = srv
 
@@ -155,15 +157,9 @@ func (s *Server) Close() error {
 	if s == nil {
 		return nil
 	}
-	s.closeOnce.Do(func() {
-		s.requestMu.Lock()
-		s.closing = true
-		s.requestMu.Unlock()
-		s.activeRequests.Wait()
-		if s.closeDB != nil {
-			s.closeErr = s.closeDB()
-		}
-	})
+	s.beginClosing()
+	<-s.requestsDoneChannel()
+	s.closeResources()
 
 	return s.closeErr
 }
@@ -176,9 +172,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 		return
 	}
-	s.activeRequests.Add(1)
+	if s.activeRequests == 0 {
+		s.requestsDone = make(chan struct{})
+	}
+	s.activeRequests++
 	s.requestMu.Unlock()
-	defer s.activeRequests.Done()
+	defer s.finishRequest()
 	s.handler.ServeHTTP(w, r)
 }
 
@@ -190,7 +189,10 @@ func (s *Server) Run(ctx context.Context, shutdownTimeout time.Duration) error {
 	if shutdownTimeout <= 0 {
 		shutdownTimeout = DefaultShutdownTimeout
 	}
-	listener, err := (&net.ListenConfig{}).Listen(context.WithoutCancel(ctx), "tcp", s.HTTP.Addr)
+	if err := ctx.Err(); err != nil {
+		return nil
+	}
+	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", s.HTTP.Addr)
 	if err != nil {
 		return err
 	}
@@ -200,10 +202,12 @@ func (s *Server) Run(ctx context.Context, shutdownTimeout time.Duration) error {
 	var runErr error
 	select {
 	case <-ctx.Done():
+		s.beginClosing()
 		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
 		runErr = s.HTTP.Shutdown(shutdownCtx)
 		cancel()
 	case err := <-serveErr:
+		s.beginClosing()
 		if !errors.Is(err, http.ErrServerClosed) {
 			runErr = err
 		}
@@ -212,10 +216,69 @@ func (s *Server) Run(ctx context.Context, shutdownTimeout time.Duration) error {
 		if closeErr := s.HTTP.Close(); closeErr != nil {
 			runErr = errors.Join(runErr, closeErr)
 		}
+		if closeErr, closed := s.closeWhenIdle(); closed && closeErr != nil {
+			runErr = errors.Join(runErr, closeErr)
+		}
+		return runErr
 	}
 	if closeErr := s.Close(); runErr == nil {
 		runErr = closeErr
 	}
 
 	return runErr
+}
+
+func (s *Server) beginClosing() {
+	s.requestMu.Lock()
+	s.closing = true
+	s.requestMu.Unlock()
+}
+
+func (s *Server) finishRequest() {
+	s.requestMu.Lock()
+	defer s.requestMu.Unlock()
+
+	s.activeRequests--
+	if s.activeRequests == 0 {
+		close(s.requestsDone)
+	}
+}
+
+func (s *Server) requestsDoneChannel() <-chan struct{} {
+	s.requestMu.Lock()
+	defer s.requestMu.Unlock()
+
+	return s.requestsDone
+}
+
+func (s *Server) closeResources() {
+	s.closeOnce.Do(func() {
+		if s.closeDB != nil {
+			s.closeErr = s.closeDB()
+		}
+	})
+}
+
+func (s *Server) closeWhenIdle() (error, bool) {
+	done := s.requestsDoneChannel()
+	select {
+	case <-done:
+		s.closeResources()
+
+		return s.closeErr, true
+	default:
+		go func() {
+			<-done
+			s.closeResources()
+		}()
+
+		return nil, false
+	}
+}
+
+func closedRequestsChannel() chan struct{} {
+	done := make(chan struct{})
+	close(done)
+
+	return done
 }
