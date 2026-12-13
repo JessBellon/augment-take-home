@@ -8,6 +8,9 @@ zizmor = "latest"
 gh = "latest"
 jactionlint = "latest"
 shellcheck = "latest"
+buf = "1.76.0"
+"go:google.golang.org/protobuf/cmd/protoc-gen-go" = "1.36.12"
+"go:connectrpc.com/connect/v2/cmd/protoc-gen-connect-go" = "2.2.0"
 
 [settings]
 idiomatic_version_file_enable_tools = ["go"]
@@ -19,5 +22,17 @@ run = "golangci-lint fmt --verbose"
 
 [tasks.test]
 run = "go test -race ./..."
+[tasks.buf-lint]
+run = "buf lint"
+[tasks.buf-breaking]
+run = """
+if git cat-file -e main:proto/augment/funds/v1/fund.proto 2>/dev/null; then
+  buf breaking --against '.git#branch=main,subdir=proto'
+else
+  echo "Skipping Buf breaking check: main has no protobuf baseline yet."
+fi
+"""
+[tasks.buf-generate-check]
+run = "buf generate && git diff --exit-code -- gen/go"
 [tasks.mut-test]
 run = "gremlins run ./..."
