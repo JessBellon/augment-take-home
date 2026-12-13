@@ -21,7 +21,6 @@ jobs:
         with:
           version: 2.16.0
           mise: true
-      - run: git branch --force main origin/main
       - run: mise run buf-lint
       - run: mise run buf-breaking
       - run: mise run buf-generate-check
