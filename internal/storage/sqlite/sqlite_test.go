@@ -168,3 +168,47 @@ func TestSQLiteStoreOverwriteAndPersistence(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, updated, got)
 }
+
+func TestSQLiteTransferHistoryPersistsAfterReopen(t *testing.T) {
+	t.Parallel()
+
+	path := t.TempDir() + "/funds.db"
+	db, err := sqlitestorage.Open(path)
+	require.NoError(t, err)
+
+	service := app.NewService(
+		sqlitestorage.NewFundStore(db),
+		sqlitestorage.NewTransferStore(db),
+	)
+	fund, err := service.CreateFund(t.Context(), "Company A", 100)
+	require.NoError(t, err)
+
+	transfer, err := service.TransferShares(t.Context(), fund.ID, "Company A", "Alice", 40)
+	require.NoError(t, err)
+	require.NoError(t, db.Close())
+
+	reopened, err := sqlitestorage.Open(path)
+	require.NoError(t, err)
+	defer func() {
+		require.NoError(t, reopened.Close())
+	}()
+
+	service = app.NewService(
+		sqlitestorage.NewFundStore(reopened),
+		sqlitestorage.NewTransferStore(reopened),
+	)
+
+	history, err := service.ListTransfers(t.Context(), fund.ID)
+	require.NoError(t, err)
+	require.Len(t, history, 1)
+	assert.Equal(t, transfer.ID, history[0].ID)
+	assert.Equal(t, fund.ID, history[0].FundID)
+	assert.Equal(t, "Company A", history[0].From)
+	assert.Equal(t, "Alice", history[0].To)
+	assert.Equal(t, 40, history[0].NumShares)
+
+	capTable, err := service.GetCapTable(t.Context(), fund.ID)
+	require.NoError(t, err)
+	assert.Equal(t, 60, capTable["Company A"].Shares)
+	assert.Equal(t, 40, capTable["Alice"].Shares)
+}
